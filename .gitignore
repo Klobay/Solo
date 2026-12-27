@@ -1,3 +1,4 @@
 target/
 dist/
 *.wav
+!crates/solo-dsp/tests/voice.wav
