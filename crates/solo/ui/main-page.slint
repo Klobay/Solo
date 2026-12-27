@@ -121,9 +121,9 @@ export component MainPage inherits VerticalLayout {
         }
     }
     Footer {
-        text: App.voice == 0 ? "Natural keeps your mic as it is, only cleaned."
-            : App.voice == 1 ? "Clear evens out your volume and removes muddiness."
-            : "Studio sounds fuller and closer, like a broadcast mic.";
+        text: App.voice == 0 ? "Natural keeps your own tone, cleaned and at a steady volume."
+            : App.voice == 1 ? "Clear removes muddiness and makes words easy to follow."
+            : "Studio adds warmth and air, like a big studio mic up close.";
     }
     Rectangle { height: 14px; }
     Group {

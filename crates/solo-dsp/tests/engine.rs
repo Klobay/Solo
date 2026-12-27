@@ -68,7 +68,7 @@ fn removes_stereo_leak() {
 
 #[test]
 fn finds_leaks_that_arrive_late_or_early() {
-    for (mic_late, playback_late) in [(14_000, 0), (0, 480)] {
+    for (mic_late, playback_late) in [(14_000, 0), (0, 480), (0, 2752), (0, 6000)] {
         let n = 8 * SECOND;
         let l = sound(n, 5, 0.4);
         let mic = delayed(&l, mic_late, 0.1);
@@ -114,7 +114,7 @@ fn blocking_off_lets_the_leak_through() {
     let l = sound(2 * SECOND, 3, 0.4);
     let mic = delayed(&l, 1100, 0.1);
     let (out, _) = run(&mut processor(Params { block_leak: false, ..PLAIN }), &mic, &l, &l);
-    assert!((power_db(&out[SECOND..]) - power_db(&mic[SECOND..])).abs() < 1.5);
+    assert!(power_db(&out[SECOND..]) > power_db(&mic[SECOND..]) - 1.5);
 }
 
 #[test]
@@ -162,4 +162,94 @@ fn noise_network_removes_hiss() {
     let (out, _) = run(&mut processor(Params { remove_noise: true, ..PLAIN }), &hiss, &quiet, &quiet);
     let cut = power_db(&hiss[SECOND..]) - power_db(&out[SECOND..]);
     assert!(cut > 25.0, "only {cut:.1} dB removed");
+}
+
+/// Two seconds of words and two of silence, over and over. The words are from
+/// President Kennedy's inaugural address, which is in the public domain.
+fn talking(n: usize, level: f32) -> Vec<f32> {
+    let words: Vec<f32> = hound::WavReader::new(&include_bytes!("voice.wav")[..])
+        .unwrap()
+        .samples::<i16>()
+        .map(|s| s.unwrap() as f32 / 32768.0 * level)
+        .collect();
+    let at = |i: usize| words.get(i).copied().unwrap_or(0.0);
+    (0..n)
+        .map(|i| {
+            // Recorded at 24 kHz.
+            let i = i % (4 * SECOND);
+            0.5 * (at(i / 2) + at(i.div_ceil(2)))
+        })
+        .collect()
+}
+
+#[test]
+fn no_static_between_words_in_any_style() {
+    let n = 12 * SECOND;
+    let mut rng = Rng(5);
+    // A quiet cheap mic with hiss and mains buzz.
+    let mic: Vec<f32> = talking(n, 0.12)
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let t = i as f32 / SECOND as f32;
+            let buzz: f32 = (1..20).map(|k| (std::f32::consts::TAU * 50.0 * k as f32 * t).sin() / k as f32).sum();
+            v + buzz * 0.002 + rng.next() * 0.002
+        })
+        .collect();
+    let quiet = vec![0.0; n];
+    // Level of the last pause, and of the words before it.
+    let levels = |x: &[f32]| {
+        let (words, pause) = x[n - 4 * SECOND..].split_at(2 * SECOND);
+        (power_db(words), power_db(&pause[SECOND..]))
+    };
+    let (words, pause) = levels(&mic);
+    assert!(words - pause < 25.0, "the test needs an audible background, {words:.1} and {pause:.1} dB");
+    for voice in [VoiceStyle::Natural, VoiceStyle::Clear, VoiceStyle::Studio] {
+        let (out, _) = run(&mut processor(Params { voice, remove_noise: true, ..PLAIN }), &mic, &quiet, &quiet);
+        let (words, pause) = levels(&out);
+        assert!(words > -25.0, "{voice:?}: the voice is gone, {words:.1} dB");
+        assert!(words - pause > 45.0, "{voice:?}: words {words:.1} dB, pause {pause:.1} dB");
+    }
+}
+
+#[test]
+fn styles_differ_in_tone_and_not_in_loudness() {
+    let n = 20 * SECOND;
+    let mic = talking(n, 0.3);
+    let quiet = vec![0.0; n];
+    // Loudness, and how much of it is bass.
+    let heard: Vec<(f32, f32)> = [VoiceStyle::Natural, VoiceStyle::Clear, VoiceStyle::Studio]
+        .iter()
+        .map(|&voice| {
+            let (out, _) = run(&mut processor(Params { voice, ..PLAIN }), &mic, &quiet, &quiet);
+            let out = &out[n - 8 * SECOND..];
+            let mut low = 0.0;
+            let bass: Vec<f32> = out
+                .iter()
+                .map(|v| {
+                    low += 0.02 * (v - low);
+                    low
+                })
+                .collect();
+            (power_db(out), power_db(&bass) - power_db(out))
+        })
+        .collect();
+    let [natural, clear, studio] = heard[..] else { unreachable!() };
+    assert!((natural.0 - clear.0).abs() < 2.5 && (natural.0 - studio.0).abs() < 2.5, "loudness {heard:?}");
+    assert!(studio.1 > clear.1 + 3.0, "studio is not fuller than clear: {heard:?}");
+}
+
+#[test]
+fn silence_does_not_raise_the_gain() {
+    let mut p = processor(Params { voice: VoiceStyle::Studio, ..PLAIN });
+    let voice = talking(12 * SECOND, 0.5);
+    let mut rng = Rng(9);
+    let mut hiss = |n: usize| -> Vec<f32> { (0..n).map(|_| rng.next() * 0.0005).collect() };
+    let mic: Vec<f32> = voice.iter().zip(hiss(voice.len())).map(|(a, b)| a + b).collect();
+    run(&mut p, &mic, &vec![0.0; mic.len()], &vec![0.0; mic.len()]);
+    let pause = hiss(20 * SECOND);
+    let quiet = vec![0.0; pause.len()];
+    let (out, _) = run(&mut p, &pause, &quiet, &quiet);
+    let rise = power_db(&out[19 * SECOND..]) - power_db(&out[SECOND..2 * SECOND]);
+    assert!(rise < 1.5, "the background swells by {rise:.1} dB");
 }

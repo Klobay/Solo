@@ -76,13 +76,7 @@ pub fn erb_fb(sr: usize, fft_size: usize, nb_bands: usize, min_nb_freqs: usize) 
 
 // TODO Check delay for diferent hop sizes
 impl DFState {
-    pub fn new(
-        sr: usize,
-        fft_size: usize,
-        hop_size: usize,
-        nb_bands: usize,
-        min_nb_freqs: usize,
-    ) -> Self {
+    pub fn new(sr: usize, fft_size: usize, hop_size: usize, nb_bands: usize, min_nb_freqs: usize) -> Self {
         assert!(hop_size * 2 <= fft_size);
         let mut fft = RealFftPlanner::<f32>::new();
         let frame_size = hop_size;
@@ -240,12 +234,7 @@ pub fn band_unit_norm_t(xs: &[Complex32], state: &mut [f32], alpha: f32, out: &m
     debug_assert_eq!(xs.len(), state.len());
     debug_assert_eq!(xs.len(), out.len() / 2);
     let (o_re, o_im) = out.split_at_mut(xs.len());
-    for (x, s, o_re, o_im) in izip!(
-        xs.iter(),
-        state.iter_mut(),
-        o_re.iter_mut(),
-        o_im.iter_mut(),
-    ) {
+    for (x, s, o_re, o_im) in izip!(xs.iter(), state.iter_mut(), o_re.iter_mut(), o_im.iter_mut(),) {
         *s = x.norm() * (1. - alpha) + *s * alpha;
         *o_re /= s.sqrt();
         *o_im /= s.sqrt();
@@ -337,11 +326,7 @@ fn frame_analysis(input: &[f32], output: &mut [Complex32], state: &mut DFState) 
     let (buf_first, buf_second) = buf.split_at_mut(state.window_size - state.frame_size);
     let (window_first, window_second) = state.window.split_at(state.window_size - state.frame_size);
     let analysis_split = state.analysis_mem.len() - state.frame_size;
-    for (&y, &w, x) in izip!(
-        state.analysis_mem.iter(),
-        window_first.iter(),
-        buf_first.iter_mut(),
-    ) {
+    for (&y, &w, x) in izip!(state.analysis_mem.iter(), window_first.iter(), buf_first.iter_mut(),) {
         *x = y * w;
     }
     // Second part of the window on the new input frame
@@ -357,10 +342,7 @@ fn frame_analysis(input: &[f32], output: &mut [Complex32], state: &mut DFState) 
     for (x, &y) in state.analysis_mem[analysis_split..].iter_mut().zip(input) {
         *x = y
     }
-    state
-        .fft_forward
-        .process_with_scratch(&mut buf, output, &mut state.analysis_scratch)
-        .expect("FFT forward failed");
+    state.fft_forward.process_with_scratch(&mut buf, output, &mut state.analysis_scratch).expect("FFT forward failed");
     // Apply normalization in analysis only
     let norm = state.wnorm;
     for x in output.iter_mut() {
@@ -370,18 +352,14 @@ fn frame_analysis(input: &[f32], output: &mut [Complex32], state: &mut DFState) 
 
 fn frame_synthesis(input: &mut [Complex32], output: &mut [f32], state: &mut DFState) {
     let mut x = state.fft_inverse.make_output_vec();
-    match state
-        .fft_inverse
-        .process_with_scratch(input, &mut x, &mut state.synthesis_scratch)
-    {
+    match state.fft_inverse.process_with_scratch(input, &mut x, &mut state.synthesis_scratch) {
         Err(realfft::FftError::InputValues(_, _)) => (),
         Err(e) => panic!("Error during fft_inverse: {:?}", e),
         Ok(_) => (),
     }
     apply_window_in_place(&mut x, &state.window);
     let (x_first, x_second) = x.split_at(state.frame_size);
-    for ((&xi, &mem), out) in x_first.iter().zip(state.synthesis_mem.iter()).zip(output.iter_mut())
-    {
+    for ((&xi, &mem), out) in x_first.iter().zip(state.synthesis_mem.iter()).zip(output.iter_mut()) {
         *out = xi + mem;
     }
 
@@ -591,4 +569,3 @@ where
     let mid = x.len() / 2;
     x[mid]
 }
-

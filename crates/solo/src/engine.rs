@@ -128,7 +128,7 @@ impl Engine {
             out_ready: AtomicBool::new(false),
             status: Default::default(),
             meters: Mutex::new(VecDeque::with_capacity(METER_QUEUE)),
-            playback: Mutex::new(DriftRing::new(2, BLOCK)),
+            playback: Mutex::new(DriftRing::new(2, 2 * BLOCK).growing(6 * BLOCK).slack(BLOCK)),
             clean: Mutex::new(DriftRing::new(1, BLOCK / 2).growing(4 * BLOCK)),
             take: Default::default(),
             cancel_preview: AtomicBool::new(false),
@@ -355,9 +355,7 @@ fn tap(shared: &Shared) {
             c.open_playback_tap(d)
         },
         |stream| {
-            let t = Instant::now();
             stream.read(&mut buf)?;
-            if t.elapsed() > Duration::from_millis(16) { log::debug!("tap waited {:?}", t.elapsed()); }
             lock(&shared.playback).push(&buf);
             Ok(())
         },

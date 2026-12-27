@@ -1,8 +1,12 @@
 //! Solo's sound engine. Everything runs at 48 kHz in 10 ms blocks.
 
+mod bands;
+mod biquad;
 mod canceller;
 mod delay;
 mod denoise;
+mod hum;
+mod polish;
 mod processor;
 mod residual;
 mod voice;

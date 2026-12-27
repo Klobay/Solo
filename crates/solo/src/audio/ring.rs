@@ -14,11 +14,14 @@ pub struct DriftRing {
     ratio: f64,
     reserve: usize,
     max_reserve: usize,
+    slack: f64,
     primed: bool,
     lowest: usize,
     counted: usize,
     /// The next samples do not follow on from the last ones.
     jumped: bool,
+    /// The same, but after the block being read now.
+    skipped: bool,
     last: Vec<f32>,
     /// What is left of the step at the last jump, per channel.
     step: Vec<f32>,
@@ -26,7 +29,6 @@ pub struct DriftRing {
 }
 
 const WINDOW: usize = 48_000;
-const DEADBAND: f64 = 240.0;
 /// More than this above the reserve is dropped at once (50 ms).
 const TOO_LATE: usize = 2400;
 /// Steps fade by this much per frame, down to a tenth in 2 ms.
@@ -42,10 +44,12 @@ impl DriftRing {
             ratio: 1.0,
             reserve,
             max_reserve: reserve,
+            slack: 240.0,
             primed: false,
             lowest: usize::MAX,
             counted: 0,
             jumped: false,
+            skipped: false,
             last: vec![0.0; channels],
             step: vec![0.0; channels],
             underruns: 0,
@@ -55,6 +59,13 @@ impl DriftRing {
     /// Lets the reserve grow up to `max` frames each time the reader runs dry.
     pub fn growing(mut self, max: usize) -> Self {
         self.max_reserve = max;
+        self
+    }
+
+    /// How far the fill level may be from the reserve before it is steered (5 ms
+    /// if not set). Steering shifts the sound in time, which some readers dislike.
+    pub fn slack(mut self, frames: usize) -> Self {
+        self.slack = frames as f64;
         self
     }
 
@@ -103,7 +114,7 @@ impl DriftRing {
             self.jumped = false;
         }
         // Sound comes back after silence with a step of its own.
-        self.jumped = !enough;
+        self.jumped = !enough | std::mem::take(&mut self.skipped);
         enough
     }
 
@@ -157,14 +168,14 @@ impl DriftRing {
     }
 
     fn steer(&mut self) {
-        if self.lowest > self.reserve + TOO_LATE {
+        if self.lowest > self.reserve + self.slack as usize + TOO_LATE {
             let extra = self.lowest - self.reserve;
             self.buf.drain(..extra * self.channels);
-            self.jumped = true;
+            self.skipped = true;
             self.ratio = 1.0;
         } else {
             let off = self.lowest as f64 - self.reserve as f64;
-            let off = off - off.clamp(-DEADBAND, DEADBAND);
+            let off = off - off.clamp(-self.slack, self.slack);
             self.ratio = 1.0 + (off * 4e-6).clamp(-3e-3, 3e-3);
         }
         self.lowest = usize::MAX;
@@ -200,7 +211,8 @@ mod tests {
                 got.extend_from_slice(&out);
             }
         }
-        assert!(got.iter().enumerate().all(|(i, v)| *v == (i + 1) as f32));
+        // The start is eased in.
+        assert!(got.iter().enumerate().skip(2400).all(|(i, v)| *v == (i + 1) as f32));
         assert_eq!(ring.underruns, 0);
     }
 
