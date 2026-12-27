@@ -1,0 +1,142 @@
+import { Motion, Theme } from "theme.slint";
+import { App, Bar } from "app-state.slint";
+import { Button, FadeText, Footer, Group, PopUp, Row, Segments, SwitchRow } from "controls.slint";
+
+// The last seconds of your mic. Blue is you, and faded colours are what Solo takes out.
+component Waveform inherits Rectangle {
+    in property <[Bar]> bars;
+    property <length> step: (root.width - 4px) / max(1, bars.length - 1);
+    for bar[i] in root.bars: Rectangle {
+        x: i * root.step;
+        width: 4px;
+        height: max(4px, bar.total * root.height);
+        y: (root.height - self.height) / 2;
+        // Fades out toward the past.
+        opacity: min(1, (i + 1) / 10);
+        Rectangle {
+            border-radius: 2px;
+            background: bar.kind == 2 ? Theme.leak : bar.kind == 1 ? Theme.noise : Theme.faint;
+            opacity: bar.kind == 0 ? 0.6 : bar.passes ? 1 : 0.38;
+            animate background, opacity { duration: Theme.quick; }
+        }
+        Rectangle {
+            height: min(parent.height, bar.voice * root.height);
+            border-radius: 2px;
+            background: App.muted ? Theme.faint : Theme.voice;
+            animate height { duration: 90ms; easing: ease-out; }
+        }
+        animate height { duration: 90ms; easing: ease-out; }
+    }
+}
+
+export component MainPage inherits VerticalLayout {
+    padding: 16px;
+    padding-top: 6px;
+    padding-bottom: 20px;
+    alignment: start;
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Waveform { bars: App.bars; height: 88px; }
+    }
+    Rectangle { height: 12px; }
+    FadeText { text: App.headline; }
+    Rectangle { height: 4px; }
+    FadeText {
+        text: App.subline;
+        font-size: 13px;
+        font-weight: 400;
+        tint: App.subline-warns ? Theme.warn-text : Theme.quiet;
+    }
+    if App.subline-action != "": HorizontalLayout {
+        padding-top: 12px;
+        alignment: center;
+        Button { text: App.subline-action; primary: App.subline-warns; clicked => { App.subline-clicked(); } }
+    }
+    Rectangle { height: 22px; }
+
+    if App.update-waiting: VerticalLayout {
+        padding-bottom: 14px;
+        Group {
+            Row {
+                first: true;
+                icon: @image-url("../../../assets/icons/download.svg");
+                tile: Theme.green;
+                title: App.update-title;
+                Button {
+                    text: App.update-action;
+                    enabled: !App.update-busy;
+                    progress: App.update-progress;
+                    clicked => { App.update-clicked(); }
+                }
+            }
+        }
+    }
+    Group {
+        SwitchRow {
+            first: true;
+            icon: @image-url("../../../assets/icons/volume-x.svg");
+            tile: Theme.leak;
+            title: "Block Desktop Sound";
+            note: "Games, music and other callers";
+            on: App.block-leak;
+            toggled => { App.set-block-leak(!App.block-leak); }
+        }
+        SwitchRow {
+            icon: @image-url("../../../assets/icons/wind.svg");
+            tile: Theme.noise;
+            title: "Remove Noise";
+            note: "Fans, keyboard and echo";
+            on: App.remove-noise;
+            toggled => { App.set-remove-noise(!App.remove-noise); }
+        }
+    }
+    Rectangle { height: 14px; }
+    Group {
+        Row {
+            first: true;
+            icon: @image-url("../../../assets/icons/user-round.svg");
+            tile: Theme.voice;
+            title: "Voice";
+            Segments {
+                label: "Voice";
+                width: 216px;
+                options: ["Natural", "Clear", "Studio"];
+                current: App.voice;
+                picked(i) => { App.set-voice(i); }
+            }
+        }
+        Row {
+            icon: @image-url("../../../assets/icons/mic.svg");
+            tile: Theme.red;
+            title: "Microphone";
+            PopUp {
+                label: "Microphone";
+                width: 200px;
+                options: App.microphones;
+                current: App.microphone;
+                picked(i) => { App.set-microphone(i); }
+            }
+        }
+    }
+    Footer {
+        text: App.voice == 0 ? "Natural keeps your mic as it is, only cleaned."
+            : App.voice == 1 ? "Clear evens out your volume and removes muddiness."
+            : "Studio sounds fuller and closer, like a broadcast mic.";
+    }
+    Rectangle { height: 14px; }
+    Group {
+        Row {
+            first: true;
+            title: "Hear the Difference";
+            note: "Talk for 5 seconds, then listen.";
+            Button {
+                text: App.preview-label;
+                progress: App.preview-progress;
+                clicked => { App.preview-clicked(); }
+            }
+        }
+        Row { title: "Check for Leaks"; opens: true; clicked => { App.open-leak-check(); } }
+    }
+}

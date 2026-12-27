@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Solo
+GenericName=Clean microphone
+Comment=Keeps desktop sound and noise out of your calls
+Exec=solo
+Icon=solo
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=microphone;noise;discord;call;voice;
+StartupWMClass=solo

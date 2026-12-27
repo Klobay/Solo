@@ -1,0 +1,465 @@
+import { Motion, Theme } from "theme.slint";
+
+export component Label inherits Text {
+    color: Theme.text;
+    font-size: 14px;
+    vertical-alignment: center;
+}
+
+export component Note inherits Text {
+    color: Theme.quiet;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+// Text above and below a group.
+export component Header inherits HorizontalLayout {
+    in property <string> text;
+    padding-left: 14px;
+    padding-top: 22px;
+    padding-bottom: 7px;
+    Text { text: root.text; color: Theme.text; font-size: 14px; font-weight: 600; }
+}
+
+export component Footer inherits HorizontalLayout {
+    in property <string> text;
+    padding-left: 14px;
+    padding-right: 14px;
+    padding-top: 7px;
+    Note { text: root.text; }
+}
+
+export component FocusRing inherits Rectangle {
+    in property <bool> shown;
+    in property <length> around: 10px;
+    Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: root.around + 3px;
+        border-width: root.shown ? 3px : 0px;
+        border-color: Theme.accent.with-alpha(50%);
+    }
+}
+
+export component Icon inherits Image {
+    in property <color> tint: Theme.text;
+    in property <length> size: 16px;
+    colorize: root.tint;
+    width: root.size;
+    height: root.size;
+}
+
+// White glyph on a coloured tile.
+export component Tile inherits Rectangle {
+    in property <image> icon;
+    in property <color> tint;
+    in property <length> size: 28px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size * 0.24;
+    background: @linear-gradient(180deg, root.tint.brighter(14%) 0%, root.tint 100%);
+    Icon { source: root.icon; tint: #ffffff; size: root.size * 0.6; }
+}
+
+export component Keys inherits FocusScope {
+    callback pressed();
+    focus-on-click: false;
+    key-pressed(e) => {
+        if (e.text == " " || e.text == Key.Return) { root.pressed(); return accept; }
+        reject
+    }
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <length> size: 18px;
+    in property <color> tint: Theme.quiet;
+    callback clicked;
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background: area.pressed ? Theme.fill-hover : area.has-hover ? Theme.fill : transparent;
+    animate background { duration: Theme.quick; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    area := TouchArea { clicked => { root.clicked(); } }
+    keys := Keys { pressed => { root.clicked(); } }
+    Icon { source: root.icon; tint: root.tint; size: root.size; }
+    FocusRing { shown: keys.has-focus; around: 17px; }
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> large;
+    in property <bool> danger;
+    in property <bool> enabled: true;
+    // 0 to 1 fills the button from the left; below 0 shows no progress.
+    in property <float> progress: -1;
+    callback clicked;
+    height: root.large ? 44px : 28px;
+    min-width: max(label.preferred-width + (root.large ? 44px : 26px), root.large ? 160px : 60px);
+    border-radius: self.height / 2;
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    background: primary
+        ? (danger ? (area.pressed ? Theme.red.darker(15%) : Theme.red)
+            : area.pressed ? Theme.accent-press : area.has-hover ? Theme.accent-hover : Theme.accent)
+        : (area.pressed ? Theme.fill-hover.darker(5%) : area.has-hover ? Theme.fill-hover : Theme.fill);
+    opacity: root.enabled ? 1 : 0.45;
+    animate background, opacity { duration: Theme.quick; }
+    Rectangle {
+        x: 0;
+        visible: root.progress >= 0;
+        width: parent.width * clamp(root.progress, 0, 1);
+        background: root.primary ? #ffffff40 : Theme.accent.with-alpha(28%);
+        animate width { duration: 100ms; }
+    }
+    label := Text {
+        text: root.text;
+        color: root.primary ? #ffffff : root.danger ? Theme.red : Theme.link;
+        font-size: root.large ? 15px : 13px;
+        font-weight: 600;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    keys := Keys { enabled: root.enabled; pressed => { root.clicked(); } }
+    Rectangle {
+        border-radius: root.border-radius;
+        border-width: keys.has-focus ? 3px : 0px;
+        border-color: root.primary ? #ffffff90 : Theme.accent.with-alpha(50%);
+    }
+}
+
+export component Switch inherits Rectangle {
+    in property <bool> on;
+    in property <string> label;
+    callback toggled;
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: root.on ? Theme.green : Theme.off;
+    animate background { duration: Theme.smooth; easing: Motion.glide; }
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        y: 2px;
+        height: 22px;
+        // Stretches toward the other side while pressed.
+        width: area.pressed ? 27px : 22px;
+        x: root.on ? root.width - self.width - 2px : 2px;
+        border-radius: 11px;
+        background: #ffffff;
+        drop-shadow-color: #00000030;
+        drop-shadow-blur: 3px;
+        drop-shadow-offset-y: 1px;
+        animate x, width { duration: Theme.smooth; easing: Motion.glide; }
+    }
+    area := TouchArea {
+        // Easier to hit than it looks.
+        x: -8px;
+        y: -8px;
+        width: parent.width + 16px;
+        height: parent.height + 16px;
+        clicked => { root.toggled(); }
+    }
+    keys := Keys { pressed => { root.toggled(); } }
+    FocusRing { around: 13px; shown: keys.has-focus; }
+}
+
+export component Segments inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current;
+    in property <string> label;
+    callback picked(int);
+    property <length> cell: (root.width - 4px) / options.length;
+    height: 28px;
+    border-radius: 14px;
+    background: Theme.fill;
+    accessible-role: radio-group;
+    accessible-label: root.label;
+    Rectangle {
+        x: 2px + root.current * root.cell;
+        y: 2px;
+        width: root.cell;
+        height: parent.height - 4px;
+        border-radius: 12px;
+        background: Theme.raised;
+        drop-shadow-color: #00000026;
+        drop-shadow-blur: 3px;
+        drop-shadow-offset-y: 1px;
+        animate x { duration: Theme.smooth; easing: Motion.glide; }
+    }
+    for option[i] in root.options: Rectangle {
+        x: 2px + i * root.cell;
+        width: root.cell;
+        accessible-role: radio-button;
+        accessible-label: option;
+        accessible-checkable: true;
+        accessible-checked: i == root.current;
+        accessible-action-default => { root.picked(i); }
+        Text {
+            text: option;
+            font-size: 13px;
+            font-weight: i == root.current ? 600 : 500;
+            color: Theme.text;
+            opacity: area.pressed && i != root.current ? 0.45 : 1;
+        }
+        area := TouchArea { clicked => { root.picked(i); } }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow && root.current > 0) { root.picked(root.current - 1); return accept; }
+            if (e.text == Key.RightArrow && root.current < root.options.length - 1) { root.picked(root.current + 1); return accept; }
+            reject
+        }
+    }
+    FocusRing { around: 14px; shown: keys.has-focus; }
+}
+
+// A pop-up menu that opens over its button, with a check at the current entry.
+export component PopUp inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current;
+    in property <string> label;
+    callback picked(int);
+    property <length> line-height: 30px;
+    property <length> list-height: min(options.length, 7) * line-height + 10px;
+    property <length> list-width: 290px;
+    height: 28px;
+    border-radius: 8px;
+    background: area.has-hover ? Theme.fill : transparent;
+    animate background { duration: Theme.quick; }
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: value.text;
+    accessible-action-default => { popup.show(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 1px;
+        spacing: 5px;
+        value := Text {
+            text: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : "";
+            color: Theme.quiet;
+            font-size: 14px;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon { source: @image-url("../../../assets/icons/chevrons-up-down.svg"); tint: Theme.quiet; size: 14px; }
+        }
+    }
+    area := TouchArea { clicked => { popup.show(); } }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) { popup.show(); return accept; }
+            if (e.text == Key.UpArrow && root.current > 0) { root.picked(root.current - 1); return accept; }
+            if (e.text == Key.DownArrow && root.current < root.options.length - 1) { root.picked(root.current + 1); return accept; }
+            reject
+        }
+    }
+    FocusRing { around: 8px; shown: keys.has-focus; }
+    popup := PopupWindow {
+        x: root.width - root.list-width;
+        // The current entry lies on top of the button.
+        y: -5px + (root.height - root.line-height) / 2 - min(root.current, 6) * root.line-height;
+        width: root.list-width;
+        height: root.list-height;
+        Rectangle {
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.dark ? #4a4a4e : #d8d8de;
+            background: Theme.menu;
+            Flickable {
+                x: 5px;
+                y: 5px;
+                width: parent.width - 10px;
+                height: parent.height - 10px;
+                content-height: root.options.length * root.line-height;
+                for option[i] in root.options: Rectangle {
+                    y: i * root.line-height;
+                    height: root.line-height;
+                    border-radius: 7px;
+                    background: item.has-hover ? Theme.accent : transparent;
+                    Icon {
+                        x: 7px;
+                        visible: i == root.current;
+                        source: @image-url("../../../assets/icons/check.svg");
+                        tint: item.has-hover ? #ffffff : Theme.text;
+                        size: 14px;
+                    }
+                    Text {
+                        x: 27px;
+                        width: parent.width - 34px;
+                        height: parent.height;
+                        text: option;
+                        color: item.has-hover ? #ffffff : Theme.text;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    item := TouchArea { clicked => { root.picked(i); } }
+                }
+            }
+        }
+    }
+}
+
+export component Group inherits Rectangle {
+    background: Theme.card;
+    border-radius: 14px;
+    VerticalLayout { @children }
+}
+
+// One line of a group: tile, title and note on the left, a control on the right.
+export component Row inherits Rectangle {
+    in property <image> icon;
+    // Transparent leaves the tile out.
+    in property <color> tile: transparent;
+    in property <string> title;
+    in property <string> note;
+    in property <color> title-color: Theme.text;
+    in property <bool> first;
+    // The whole line acts as a button.
+    in property <bool> opens;
+    callback clicked;
+    property <bool> has-tile: root.tile.alpha > 0;
+    height: max(root.note == "" ? 46px : 58px, content.preferred-height);
+    border-radius: 14px;
+    background: root.opens && area.pressed ? Theme.fill : transparent;
+    if root.opens: Rectangle {
+        accessible-role: button;
+        accessible-label: root.title;
+        accessible-action-default => { root.clicked(); }
+    }
+    if !root.first: Rectangle {
+        x: root.has-tile ? 54px : 14px;
+        y: 0;
+        width: parent.width - self.x;
+        height: 1px;
+        background: Theme.line;
+    }
+    area := TouchArea { enabled: root.opens; clicked => { root.clicked(); } }
+    keys := Keys { enabled: root.opens; pressed => { root.clicked(); } }
+    content := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 12px;
+        if root.has-tile: VerticalLayout { alignment: center; Tile { icon: root.icon; tint: root.tile; } }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Label { text: root.title; color: root.title-color; font-weight: 500; }
+            if root.note != "": Note { text: root.note; }
+        }
+        VerticalLayout {
+            alignment: center;
+            @children
+        }
+        if root.opens: VerticalLayout {
+            alignment: center;
+            Icon { source: @image-url("../../../assets/icons/chevron-right.svg"); tint: Theme.faint; size: 15px; }
+        }
+    }
+    FocusRing { around: 14px; shown: keys.has-focus; }
+}
+
+export component SwitchRow inherits Row {
+    in property <bool> on;
+    callback toggled;
+    Switch { on: root.on; label: root.title; toggled => { root.toggled(); } }
+}
+
+// Text that fades over when it changes.
+export component FadeText inherits Rectangle {
+    in property <string> text;
+    in property <length> font-size: 22px;
+    in property <int> font-weight: 700;
+    in property <color> tint: Theme.text;
+    in property <TextHorizontalAlignment> align: center;
+    property <string> shown: root.text;
+    property <float> strength: 1;
+    height: label.preferred-height;
+    changed text => {
+        if (Theme.reduce-motion) {
+            root.shown = root.text;
+        } else {
+            root.strength = 0;
+            swap.running = true;
+        }
+    }
+    animate strength { duration: 140ms; easing: ease-in-out; }
+    swap := Timer {
+        interval: 140ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.shown = root.text;
+            root.strength = 1;
+        }
+    }
+    label := Text {
+        width: root.width;
+        text: root.shown;
+        opacity: root.strength;
+        color: root.tint;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        letter-spacing: root.font-size >= 20px ? -0.4px : 0px;
+        horizontal-alignment: root.align;
+        wrap: word-wrap;
+    }
+}
+
+// Round sign for how something went: 0 good, 1 needs attention, 2 no answer.
+export component Sign inherits Rectangle {
+    in property <int> state;
+    in property <length> size: 22px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.state == 0 ? Theme.green : root.state == 1 ? Theme.orange : Theme.faint;
+    animate background { duration: Theme.smooth; }
+    Icon {
+        source: root.state == 0 ? @image-url("../../../assets/icons/check.svg") : root.state == 1 ? @image-url("../../../assets/icons/bang.svg") : @image-url("../../../assets/icons/minus.svg");
+        tint: #ffffff;
+        size: root.size * 0.62;
+    }
+}
+
+export component WindowButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> danger;
+    callback clicked;
+    width: 46px;
+    height: 44px;
+    background: !area.has-hover ? transparent : root.danger ? #c42b1c : Theme.fill;
+    animate background { duration: Theme.quick; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Icon { source: root.icon; tint: root.danger && area.has-hover ? #ffffff : Theme.text; size: 14px; }
+    area := TouchArea { clicked => { root.clicked(); } }
+}

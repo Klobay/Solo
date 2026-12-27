@@ -1,0 +1,135 @@
+import { Theme } from "theme.slint";
+import { App } from "app-state.slint";
+import { AboutSlint, Palette } from "std-widgets.slint";
+import { Button, Footer, Group, Header, Label, Note, PopUp, Row, Segments, SwitchRow } from "controls.slint";
+
+export component SettingsPage inherits Flickable {
+    content-height: content.preferred-height;
+    callback open-setup;
+    content := VerticalLayout {
+        padding: 16px;
+        padding-top: 6px;
+        padding-bottom: 24px;
+        alignment: start;
+
+        Group {
+            Rectangle {
+                height: 84px;
+                HorizontalLayout {
+                    padding: 14px;
+                    spacing: 13px;
+                    VerticalLayout { alignment: center; Image { source: @image-url("../../../assets/icon.svg"); width: 54px; height: 54px; } }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        spacing: 3px;
+                        Label { text: App.update-title; font-size: 15px; font-weight: 600; }
+                        Note { text: App.update-text; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Button {
+                            text: App.update-action;
+                            enabled: !App.update-busy;
+                            progress: App.update-progress;
+                            primary: App.update-waiting;
+                            clicked => { App.update-clicked(); }
+                        }
+                    }
+                }
+            }
+            if App.update-waiting: Row { title: "What’s New"; opens: true; clicked => { App.open-notes(); } }
+            SwitchRow {
+                title: "Check for Updates Automatically";
+                on: App.auto-update;
+                toggled => { App.set-auto-update(!App.auto-update); }
+            }
+        }
+        Footer { text: "Once a day. Nothing installs without you."; }
+
+        Header { text: "Sound"; }
+        Group {
+            Row {
+                first: true;
+                title: "Noise Removal";
+                Segments {
+                    label: "Noise removal";
+                    width: 222px;
+                    options: ["Gentle", "Medium", "Full"];
+                    current: App.noise-strength;
+                    picked(i) => { App.set-noise-strength(i); }
+                }
+            }
+            Row {
+                title: "You Listen With";
+                PopUp {
+                    label: "You listen with";
+                    width: 210px;
+                    options: App.speakers;
+                    current: App.speaker;
+                    picked(i) => { App.set-speaker(i); }
+                }
+            }
+        }
+        Footer { text: "Solo blocks what plays on this headset or speaker. " + App.delay; }
+
+        Header { text: "General"; }
+        Group {
+            Row {
+                first: true;
+                title: "Appearance";
+                Segments {
+                    label: "Appearance";
+                    width: 222px;
+                    options: ["Auto", "Light", "Dark"];
+                    current: App.appearance;
+                    picked(i) => { App.set-appearance(i); }
+                }
+            }
+            SwitchRow {
+                title: "Open at Login";
+                on: App.autostart;
+                toggled => { App.set-autostart(!App.autostart); }
+            }
+            SwitchRow {
+                title: "Keep Running When Closed";
+                note: App.has-tray ? "Solo stays in the tray." : "Open Solo again to see its window.";
+                on: App.keep-running;
+                toggled => { App.set-keep-running(!App.keep-running); }
+            }
+            SwitchRow {
+                title: "Reduce Motion";
+                on: App.less-motion;
+                toggled => { App.set-less-motion(!App.less-motion); }
+            }
+        }
+
+        Rectangle { height: 22px; }
+        Group {
+            Row { first: true; title: "Set Up Solo"; opens: true; clicked => { root.open-setup(); } }
+            if App.can-uninstall: Row { title: "Uninstall Solo…"; title-color: Theme.red; opens: true; clicked => { App.uninstall(); } }
+        }
+
+        Header { text: "About"; }
+        Group {
+            Rectangle {
+                height: 128px;
+                HorizontalLayout {
+                    padding: 14px;
+                    spacing: 14px;
+                    Note {
+                        text: "Solo " + App.version + "\nFree and open source. Your voice never leaves this PC.\nNoise removal by DeepFilterNet.";
+                        horizontal-stretch: 1;
+                    }
+                    // The badge follows the system's colours, not the chosen ones.
+                    Rectangle {
+                        width: 128px;
+                        border-radius: 10px;
+                        background: Theme.dark == (Palette.color-scheme == ColorScheme.dark) ? transparent : Palette.background;
+                        AboutSlint { width: 118px; height: 92px; }
+                    }
+                }
+            }
+        }
+    }
+}

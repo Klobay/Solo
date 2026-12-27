@@ -1,0 +1,41 @@
+# Trimmed copy of DeepFilterNet's libDF (https://github.com/Rikorose/DeepFilterNet),
+# MIT/Apache-2.0. Only the real-time inference path is kept; see README-SOLO.md.
+[package]
+name = "deep_filter"
+version = "0.5.7-solo"
+edition = "2021"
+description = "Noise suppression using deep filtering"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "df"
+path = "src/lib.rs"
+doctest = false
+test = false
+
+[features]
+default = ["tract"]
+tract = []
+
+[lints.rust]
+# Left as they are upstream, to keep the copy easy to compare.
+unexpected_cfgs = "allow"
+mismatched_lifetime_syntaxes = "allow"
+unused = "allow"
+
+[dependencies]
+realfft = "3.1"
+itertools = "0.12"
+num-complex = "0.4"
+log = "0.4"
+anyhow = "1"
+ndarray = "0.15"
+rust-ini = "0.21"
+flate2 = "1"
+tar = { version = "0.4", default-features = false }
+# libDF does not compile against later 0.21 releases.
+tract-core = "=0.21.4"
+tract-onnx = "=0.21.4"
+tract-pulse = "=0.21.4"
+tract-hir = "=0.21.4"

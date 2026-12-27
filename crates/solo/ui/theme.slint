@@ -1,0 +1,50 @@
+import { Palette } from "std-widgets.slint";
+import "../../../assets/fonts/Inter_400Regular.ttf";
+import "../../../assets/fonts/Inter_500Medium.ttf";
+import "../../../assets/fonts/Inter_600SemiBold.ttf";
+import "../../../assets/fonts/Inter_700Bold.ttf";
+
+export global Theme {
+    // 0 like the system, 1 light, 2 dark
+    in property <int> appearance;
+    out property <bool> dark: appearance == 2 || (appearance == 0 && Palette.color-scheme == ColorScheme.dark);
+    in property <bool> reduce-motion: false;
+
+    out property <color> ground: dark ? #1c1c1e : #f2f2f7;
+    out property <color> card: dark ? #2c2c2e : #ffffff;
+    out property <color> menu: dark ? #323234 : #fbfbfd;
+    out property <color> text: dark ? #f5f5f7 : #1d1d1f;
+    out property <color> quiet: dark ? #a1a1a6 : #6e6e73;
+    out property <color> faint: dark ? #636366 : #aeaeb2;
+    out property <color> line: dark ? #3d3d40 : #e3e3e8;
+    // Grey behind segments and secondary buttons.
+    out property <color> fill: dark ? #48484c : #e9e9ee;
+    out property <color> fill-hover: dark ? #55555a : #dedee4;
+    out property <color> raised: dark ? #6c6c72 : #ffffff;
+    out property <color> off: dark ? #48484c : #e0e0e5;
+
+    out property <color> accent: dark ? #0a84ff : #0071e3;
+    out property <color> accent-hover: dark ? #2b94ff : #0077ed;
+    out property <color> accent-press: dark ? #0070e0 : #0062c4;
+    // Accent-coloured words on grey.
+    out property <color> link: dark ? #64b5ff : #0066cc;
+    out property <color> green: dark ? #30d158 : #34c759;
+    out property <color> orange: dark ? #ff9f0a : #ff9500;
+    out property <color> red: dark ? #ff453a : #e0261b;
+    out property <color> warn-text: dark ? #ffb340 : #b25000;
+
+    // The three things a microphone hears. Rows and waveform share them.
+    out property <color> voice: accent;
+    out property <color> leak: orange;
+    out property <color> noise: #8e8e93;
+
+    out property <duration> quick: reduce-motion ? 0ms : 150ms;
+    out property <duration> smooth: reduce-motion ? 0ms : 280ms;
+    out property <duration> push: reduce-motion ? 0ms : 460ms;
+}
+
+// Kept apart from Theme, which Rust can see: easings cannot leave Slint.
+export global Motion {
+    // Starts fast and settles for a long time.
+    out property <easing> glide: cubic-bezier(0.32, 0.72, 0.0, 1.0);
+}

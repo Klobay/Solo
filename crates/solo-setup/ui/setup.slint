@@ -1,0 +1,144 @@
+import { Motion, Theme } from "../../solo/ui/theme.slint";
+import { Button, FadeText, Group, Note, Sign, SwitchRow, WindowButton } from "../../solo/ui/controls.slint";
+
+// Solo's icon. Its bars move while there is work to do.
+component LivingIcon inherits Rectangle {
+    in property <bool> busy;
+    property <float> t: root.busy && !Theme.reduce-motion ? mod(animation-tick() / 1ms, 1200) / 1200 : 0;
+    property <length> u: root.width / 256;
+    width: 104px;
+    height: 104px;
+    Image { source: @image-url("../../../assets/icon-base.svg"); width: 100%; height: 100%; }
+    for i in 3: Rectangle {
+        property <float> wave: root.busy && !Theme.reduce-motion ? 0.5 + 0.5 * sin(root.t * 360deg - i * 70deg) : (i == 1 ? 1 : 0);
+        x: (60 + i * 53) * root.u;
+        width: 30 * root.u;
+        height: (40 + 96 * self.wave) * root.u;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: i == 1 ? #ffffff : #ffffffa0;
+        animate height { duration: root.busy ? 60ms : Theme.push; easing: Motion.glide; }
+    }
+}
+
+export component SetupWindow inherits Window {
+    in property <bool> own-frame;
+    in property <int> appearance <=> Theme.appearance;
+    // 0 waiting for the user, 1 working, 2 done, 3 failed
+    in property <int> phase;
+    in property <string> heading;
+    in property <string> text;
+    in property <string> action;
+    in property <string> second-action;
+    in property <bool> danger;
+    in property <float> progress;
+    in property <string> fine-print;
+    // Uninstalling can take the settings along.
+    in property <bool> asks-settings;
+    in-out property <bool> delete-settings;
+    callback act();
+    callback second();
+    callback drag();
+    callback dismiss();
+
+    title: "Solo";
+    icon: @image-url("../../../assets/icon.svg");
+    width: 420px;
+    preferred-height: 460px;
+    min-height: 460px;
+    max-height: root.own-frame ? 640px : 460px;
+    no-frame: root.own-frame;
+    background: Theme.ground;
+    default-font-family: "Inter";
+    default-font-size: 14px;
+
+    if root.own-frame: TouchArea {
+        y: 0;
+        height: 44px;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.drag(); }
+        }
+    }
+    if root.own-frame: WindowButton {
+        x: parent.width - self.width;
+        y: 0;
+        icon: @image-url("../../../assets/icons/x.svg");
+        label: "Close";
+        danger: true;
+        clicked => { root.dismiss(); }
+    }
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 56px;
+        padding-bottom: 28px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 104px;
+                height: 104px;
+                LivingIcon { busy: root.phase == 1; }
+                if root.phase >= 2: Rectangle {
+                    property <float> grown: 0;
+                    init => { self.grown = 1; }
+                    animate grown { duration: Theme.push; easing: cubic-bezier(0.3, 1.5, 0.5, 1); }
+                    x: 74px;
+                    y: 74px;
+                    width: 36px;
+                    height: 36px;
+                    Rectangle {
+                        width: 36px * parent.grown;
+                        height: self.width;
+                        border-radius: self.width / 2;
+                        background: Theme.ground;
+                        Sign { state: root.phase == 2 ? 0 : 1; size: max(0px, parent.width - 6px); }
+                    }
+                }
+            }
+        }
+        Rectangle { height: 22px; }
+        FadeText { text: root.heading; font-size: 24px; }
+        Rectangle { height: 6px; }
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            FadeText { text: root.text; font-size: 14px; font-weight: 400; tint: Theme.quiet; }
+        }
+        Rectangle { height: 22px; }
+        if root.phase == 1: HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 220px;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.fill;
+                Rectangle {
+                    x: 0;
+                    width: max(6px, parent.width * clamp(root.progress, 0, 1));
+                    border-radius: 3px;
+                    background: Theme.accent;
+                    animate width { duration: 300ms; easing: ease-out; }
+                }
+            }
+        }
+        if root.phase == 0 && root.asks-settings: Group {
+            SwitchRow {
+                first: true;
+                title: "Delete My Settings Too";
+                on: root.delete-settings;
+                toggled => { root.delete-settings = !root.delete-settings; }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+        if root.phase != 1: HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            if root.second-action != "": Button { text: root.second-action; large: true; clicked => { root.second(); } }
+            Button { text: root.action; large: true; primary: true; danger: root.danger; clicked => { root.act(); } }
+        }
+        if root.fine-print != "": VerticalLayout {
+            padding-top: 14px;
+            Note { text: root.fine-print; horizontal-alignment: center; }
+        }
+    }
+}

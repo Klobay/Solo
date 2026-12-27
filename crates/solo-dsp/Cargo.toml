@@ -1,0 +1,15 @@
+[package]
+name = "solo-dsp"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+deep_filter = { path = "../../vendor/deep_filter" }
+ndarray = "0.15"
+realfft = "3.5"
+anyhow = "1"
+log = "0.4"
+
+[dev-dependencies]
+hound = "3.5"

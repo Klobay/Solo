@@ -1,0 +1,206 @@
+use std::collections::VecDeque;
+
+/// Passes audio between two devices whose clocks differ slightly.
+///
+/// The reader asks for blocks. The lowest fill level of each second is steered
+/// toward a small reserve by reading up to 0.1 % faster or slower. While the
+/// level is close enough, samples pass through unchanged.
+pub struct DriftRing {
+    channels: usize,
+    buf: VecDeque<f32>,
+    /// Position between the first two frames, 0..1.
+    frac: f64,
+    ratio: f64,
+    reserve: usize,
+    max_reserve: usize,
+    primed: bool,
+    lowest: usize,
+    counted: usize,
+    pub underruns: u32,
+}
+
+const WINDOW: usize = 48_000;
+const DEADBAND: f64 = 240.0;
+/// More than this above the reserve is dropped at once (80 ms).
+const TOO_LATE: usize = 3840;
+
+impl DriftRing {
+    /// `reserve` is how many frames should be left after a read.
+    pub fn new(channels: usize, reserve: usize) -> Self {
+        Self {
+            channels,
+            buf: VecDeque::with_capacity(48_000 * channels),
+            frac: 0.0,
+            ratio: 1.0,
+            reserve,
+            max_reserve: reserve,
+            primed: false,
+            lowest: usize::MAX,
+            counted: 0,
+            underruns: 0,
+        }
+    }
+
+    /// Lets the reserve grow up to `max` frames each time the reader runs dry.
+    pub fn growing(mut self, max: usize) -> Self {
+        self.max_reserve = max;
+        self
+    }
+
+    pub fn frames(&self) -> usize {
+        self.buf.len() / self.channels
+    }
+
+    pub fn clear(&mut self) {
+        self.buf.clear();
+        self.primed = false;
+        self.frac = 0.0;
+        self.ratio = 1.0;
+        self.lowest = usize::MAX;
+        self.counted = 0;
+    }
+
+    pub fn push(&mut self, samples: &[f32]) {
+        self.buf.extend(samples);
+        // The reader stopped: keep only the newest second.
+        let max = 48_000 * self.channels;
+        if self.buf.len() > max {
+            let extra = self.buf.len() - max;
+            self.buf.drain(..extra - extra % self.channels);
+        }
+    }
+
+    /// Fills `out`, or writes silence and returns `false` when there is too little.
+    pub fn pull(&mut self, out: &mut [f32]) -> bool {
+        let n = out.len() / self.channels;
+        let exact = self.ratio == 1.0 && self.frac == 0.0;
+        // Interpolating looks up to three frames ahead.
+        let need = if exact { n } else { (self.frac + n as f64 * self.ratio).ceil() as usize + 3 };
+        let start = if self.primed { 0 } else { self.reserve };
+        if self.frames() < need + start {
+            if self.primed {
+                self.underruns += 1;
+                self.reserve = (self.reserve + 240).min(self.max_reserve);
+                self.primed = false;
+                self.lowest = usize::MAX;
+                self.counted = 0;
+            }
+            out.fill(0.0);
+            return false;
+        }
+        if !self.primed {
+            self.primed = true;
+            let extra = self.frames() - need - start;
+            self.buf.drain(..extra * self.channels);
+        }
+
+        if exact {
+            for (o, v) in out.iter_mut().zip(self.buf.drain(..n * self.channels)) {
+                *o = v;
+            }
+        } else {
+            let mut pos = self.frac;
+            for frame in out.chunks_exact_mut(self.channels) {
+                let (i, t) = (pos as usize, pos.fract() as f32);
+                for (ch, o) in frame.iter_mut().enumerate() {
+                    let at = |k: usize| self.buf[(i + k) * self.channels + ch];
+                    *o = cubic(at(0), at(1), at(2), at(3), t);
+                }
+                pos += self.ratio;
+            }
+            self.buf.drain(..pos as usize * self.channels);
+            self.frac = pos.fract();
+        }
+
+        self.lowest = self.lowest.min(self.frames());
+        self.counted += n;
+        if self.counted >= WINDOW {
+            self.steer();
+        }
+        true
+    }
+
+    fn steer(&mut self) {
+        if self.lowest > self.reserve + TOO_LATE {
+            let extra = self.lowest - self.reserve;
+            self.buf.drain(..extra * self.channels);
+            self.ratio = 1.0;
+        } else {
+            let off = self.lowest as f64 - self.reserve as f64;
+            let off = off - off.clamp(-DEADBAND, DEADBAND);
+            self.ratio = 1.0 + (off * 4e-6).clamp(-1e-3, 1e-3);
+        }
+        self.lowest = usize::MAX;
+        self.counted = 0;
+    }
+}
+
+/// Catmull-Rom between `b` and `c`.
+fn cubic(a: f32, b: f32, c: f32, d: f32, t: f32) -> f32 {
+    let (p, q, r) = (0.5 * (c - a), a - 2.5 * b + 2.0 * c - 0.5 * d, 0.5 * (d - a) + 1.5 * (b - c));
+    ((r * t + q) * t + p) * t + b
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn passes_samples_unchanged_when_clocks_agree() {
+        let mut ring = DriftRing::new(2, 480);
+        let mut out = [0.0; 960];
+        let mut sent = 0;
+        let mut got = Vec::new();
+        for _ in 0..500 {
+            let block: Vec<f32> = (0..960)
+                .map(|_| {
+                    sent += 1;
+                    sent as f32
+                })
+                .collect();
+            ring.push(&block);
+            if ring.pull(&mut out) {
+                got.extend_from_slice(&out);
+            }
+        }
+        assert!(got.iter().enumerate().all(|(i, v)| *v == (i + 1) as f32));
+        assert_eq!(ring.underruns, 0);
+    }
+
+    #[test]
+    fn follows_a_clock_that_runs_off() {
+        for ppm in [-300.0, 300.0] {
+            let mut ring = DriftRing::new(1, 480);
+            let (mut due, mut worst) = (0.0, 0);
+            let mut out = [0.0; 480];
+            // Ten minutes.
+            for i in 0..60_000 {
+                due += 480.0 * (1.0 + ppm * 1e-6);
+                let n = due as usize;
+                due -= n as f64;
+                ring.push(&vec![1.0; n]);
+                ring.pull(&mut out);
+                if i > 1000 {
+                    worst = worst.max(ring.frames());
+                    assert!(out.iter().all(|v| (*v - 1.0).abs() < 1e-3));
+                }
+            }
+            assert_eq!(ring.underruns, 0, "{ppm} ppm");
+            assert!(worst < 2400, "{ppm} ppm: {worst} frames behind");
+        }
+    }
+
+    #[test]
+    fn recovers_from_a_stall() {
+        let mut ring = DriftRing::new(1, 480);
+        let mut out = [0.0; 480];
+        ring.push(&[1.0; 2000]);
+        assert!(ring.pull(&mut out));
+        while ring.pull(&mut out) {}
+        assert_eq!(ring.underruns, 1);
+        ring.push(&[1.0; 480]);
+        assert!(!ring.pull(&mut out), "waits for its reserve again");
+        ring.push(&[1.0; 480]);
+        assert!(ring.pull(&mut out));
+    }
+}

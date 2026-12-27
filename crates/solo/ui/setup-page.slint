@@ -1,0 +1,67 @@
+import { Motion, Theme } from "theme.slint";
+import { App } from "app-state.slint";
+import { Button, FadeText, Group, Note, Row, Sign } from "controls.slint";
+
+// What Solo needs, with a button that gets it.
+export component SetupPage inherits VerticalLayout {
+    callback finished;
+    padding: 16px;
+    padding-top: 14px;
+    padding-bottom: 20px;
+
+    HorizontalLayout {
+        alignment: center;
+        Image { source: @image-url("../../../assets/icon.svg"); width: 72px; height: 72px; }
+    }
+    Rectangle { height: 14px; }
+    FadeText { text: App.steps-done ? "You’re All Set" : "Set Up Solo"; }
+    Rectangle { height: 4px; }
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        FadeText {
+            text: App.steps-done ? "Callers hear you, and nothing else from your PC." : "A few steps, and callers hear only you.";
+            font-size: 13px;
+            font-weight: 400;
+            tint: Theme.quiet;
+        }
+    }
+    Rectangle { height: 22px; }
+    Group {
+        for step[i] in App.steps: Row {
+            first: i == 0;
+            title: step.title;
+            note: step.detail;
+            title-color: step.state == 2 ? Theme.quiet : Theme.text;
+            if step.action != "": Button {
+                text: step.action;
+                primary: step.progress < 0;
+                enabled: step.progress < 0;
+                progress: step.progress;
+                clicked => { App.step-action(i); }
+            }
+            if step.action == "" && step.state != 2: Sign { state: step.state == 0 ? 0 : 2; }
+        }
+    }
+    if App.steps-note != "": HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 9px;
+        spacing: 8px;
+        Note { text: App.steps-note; horizontal-stretch: 1; }
+        if App.steps-link != "": VerticalLayout {
+            alignment: start;
+            Button { text: App.steps-link; clicked => { App.steps-link-clicked(); } }
+        }
+    }
+    Rectangle { min-height: 20px; vertical-stretch: 1; }
+    HorizontalLayout {
+        alignment: center;
+        Button {
+            text: App.steps-done ? "Done" : "Not Now";
+            large: true;
+            primary: App.steps-done;
+            clicked => { root.finished(); }
+        }
+    }
+}

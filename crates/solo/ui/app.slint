@@ -1,0 +1,250 @@
+import { Motion, Theme } from "theme.slint";
+import { App, Bar, CheckRow, Step } from "app-state.slint";
+import { Button, Icon, IconButton, Note, WindowButton } from "controls.slint";
+import { MainPage } from "main-page.slint";
+import { LeakPage } from "leak-page.slint";
+import { SettingsPage } from "settings-page.slint";
+import { SetupPage } from "setup-page.slint";
+
+export { App, Theme, Bar, CheckRow, Step }
+
+export component MainWindow inherits Window {
+    // 0 main, 1 leak check, 2 settings, 3 set up
+    in-out property <int> page: 0;
+    // The page that slid in last, still drawn while it slides out.
+    property <int> side: 1;
+    property <float> slide: root.page == 0 ? 0 : 1;
+    animate slide { duration: Theme.push; easing: Motion.glide; }
+    changed page => { if (root.page != 0) { root.side = root.page; } }
+    in property <bool> own-frame;
+
+    title: "Solo";
+    icon: @image-url("../../../assets/icon.svg");
+    width: 420px;
+    preferred-height: 604px;
+    min-height: 420px;
+    no-frame: root.own-frame;
+    background: Theme.ground;
+    default-font-family: "Inter";
+    default-font-size: 14px;
+
+    Rectangle {
+        y: 44px;
+        height: root.height - 44px;
+        clip: true;
+        Flickable {
+            // The page below moves less, so the new one lies on top.
+            x: -root.slide * root.width * 0.3;
+            width: root.width;
+            visible: root.slide < 1;
+            content-height: max(self.height, main.preferred-height);
+            main := MainPage { width: root.width; height: max(parent.height, self.preferred-height); }
+        }
+        Rectangle { background: #000000; opacity: root.slide * 0.12; visible: root.slide > 0; }
+        Rectangle {
+            x: (1 - root.slide) * root.width;
+            width: root.width;
+            visible: root.slide > 0;
+            background: Theme.ground;
+            drop-shadow-color: #00000030;
+            drop-shadow-blur: root.slide < 1 ? 14px : 0px;
+            if root.side == 1: Flickable {
+                content-height: max(self.height, leak.preferred-height);
+                leak := LeakPage { width: root.width; height: max(parent.height, self.preferred-height); }
+            }
+            if root.side == 2: SettingsPage { open-setup => { root.page = 3; } }
+            if root.side == 3: Flickable {
+                content-height: max(self.height, setup.preferred-height);
+                setup := SetupPage { width: root.width; height: max(parent.height, self.preferred-height); finished => { root.page = 0; } }
+            }
+        }
+    }
+
+    Rectangle {
+        y: 0;
+        height: 44px;
+        background: Theme.ground;
+        TouchArea {
+            pointer-event(e) => {
+                if (root.own-frame && e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { App.drag(); }
+            }
+        }
+        // Titles trade places along with their pages.
+        Text {
+            x: (parent.width - self.width) / 2 - root.slide * 70px;
+            text: "Solo";
+            opacity: max(0, 1 - root.slide * 1.6);
+            color: Theme.text;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        Text {
+            x: (parent.width - self.width) / 2 + (1 - root.slide) * 120px;
+            text: root.side == 1 ? "Leak Check" : root.side == 2 ? "Settings" : "Set Up";
+            opacity: max(0, root.slide * 1.6 - 0.6);
+            color: Theme.text;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        if root.page != 0: IconButton {
+            x: 8px;
+            opacity: root.slide;
+            icon: @image-url("../../../assets/icons/chevron-left.svg");
+            size: 21px;
+            tint: Theme.accent;
+            label: "Back";
+            clicked => { root.page = 0; }
+        }
+        HorizontalLayout {
+            x: parent.width - self.width - (root.own-frame ? 0px : 8px);
+            width: self.preferred-width;
+            VerticalLayout {
+                alignment: center;
+                padding-right: root.own-frame ? 4px : 0px;
+                Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    opacity: 1 - root.slide;
+                    if root.page == 0: IconButton {
+                        icon: @image-url("../../../assets/icons/settings.svg");
+                        label: "Settings";
+                        clicked => { root.page = 2; }
+                    }
+                }
+            }
+            if root.own-frame: WindowButton { icon: @image-url("../../../assets/icons/minus.svg"); label: "Minimize"; clicked => { App.minimize(); } }
+            if root.own-frame: WindowButton { icon: @image-url("../../../assets/icons/x.svg"); label: "Close"; danger: true; clicked => { App.close(); } }
+        }
+    }
+
+    FocusScope {
+        // Escape goes back.
+        width: 0;
+        height: 0;
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Escape && root.page != 0) { root.page = 0; return accept; }
+            reject
+        }
+    }
+}
+
+// A round toggle with its name, as in a control centre.
+component Module inherits Rectangle {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> value;
+    in property <bool> on;
+    in property <color> tint: Theme.accent;
+    callback clicked;
+    height: 60px;
+    border-radius: 16px;
+    background: area.pressed ? Theme.fill : Theme.card;
+    animate background { duration: Theme.quick; }
+    accessible-role: switch;
+    accessible-label: root.title;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    area := TouchArea { clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: 17px;
+                background: root.on ? root.tint : Theme.fill;
+                animate background { duration: Theme.smooth; }
+                Icon { source: root.icon; tint: root.on ? #ffffff : Theme.text; size: 18px; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text { text: root.title; color: Theme.text; font-size: 13px; font-weight: 600; overflow: elide; }
+            Text { text: root.value; color: Theme.quiet; font-size: 12px; overflow: elide; }
+        }
+    }
+}
+
+// The small panel above the Windows taskbar.
+export component TrayPanel inherits Window {
+    in property <int> appearance <=> Theme.appearance;
+    in property <bool> reduce-motion <=> Theme.reduce-motion;
+    in property <string> headline;
+    in property <string> subline;
+    in property <bool> block-leak;
+    in property <bool> muted;
+    in property <bool> open;
+    callback toggle-leak();
+    callback toggle-mute();
+    callback open-solo();
+    title: "Solo";
+    no-frame: true;
+    always-on-top: true;
+    width: 330px;
+    height: 176px;
+    background: Theme.ground;
+    default-font-family: "Inter";
+    VerticalLayout {
+        y: root.open ? 0px : 16px;
+        opacity: root.open ? 1 : 0;
+        animate y { duration: Theme.push; easing: Motion.glide; }
+        animate opacity { duration: Theme.quick; }
+        padding: 12px;
+        spacing: 10px;
+        VerticalLayout {
+            padding-left: 6px;
+            padding-top: 4px;
+            spacing: 2px;
+            Text { text: root.headline; color: Theme.text; font-size: 15px; font-weight: 600; overflow: elide; }
+            Note { text: root.subline; wrap: no-wrap; overflow: elide; }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Module {
+                icon: @image-url("../../../assets/icons/volume-x.svg");
+                title: "Desktop";
+                value: self.on ? "Blocked" : "Not Blocked";
+                on: root.block-leak;
+                clicked => { root.toggle-leak(); }
+            }
+            Module {
+                icon: root.muted ? @image-url("../../../assets/icons/mic-off.svg") : @image-url("../../../assets/icons/mic.svg");
+                title: "Microphone";
+                value: root.muted ? "Muted" : "On";
+                on: !root.muted;
+                tint: Theme.green;
+                clicked => { root.toggle-mute(); }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout { Button { text: "Open Solo"; clicked => { root.open-solo(); } } }
+    }
+}
+
+export component Tray inherits SystemTrayIcon {
+    in property <bool> muted;
+    in property <bool> block-leak;
+    in property <string> status;
+    callback open-solo();
+    callback toggle-mute();
+    callback toggle-leak();
+    callback quit();
+    callback icon-clicked();
+    clicked => { root.icon-clicked(); }
+    title: "Solo";
+    tooltip: "Solo: " + root.status;
+    icon: root.muted ? @image-url("../../../assets/icon-muted.svg") : @image-url("../../../assets/icon.svg");
+    Menu {
+        MenuItem { title: "Open Solo"; activated => { root.open-solo(); } }
+        MenuSeparator { }
+        MenuItem { title: "Block Desktop Sound"; checkable: true; checked: root.block-leak; activated => { root.toggle-leak(); } }
+        MenuItem { title: "Mute Mic"; checkable: true; checked: root.muted; activated => { root.toggle-mute(); } }
+        MenuSeparator { }
+        MenuItem { title: "Quit Solo"; activated => { root.quit(); } }
+    }
+}

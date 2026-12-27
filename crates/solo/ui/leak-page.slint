@@ -1,0 +1,68 @@
+import { Motion, Theme } from "theme.slint";
+import { App } from "app-state.slint";
+import { Button, FadeText, Group, Row, Sign } from "controls.slint";
+
+component Listening inherits Rectangle {
+    height: 64px;
+    for i in 23: Rectangle {
+        property <float> near: 1 - abs(i / 22 - App.check-progress) * 5;
+        x: (parent.width - 180px) / 2 + i * 8px;
+        width: 4px;
+        height: 4px + max(0, self.near) * 56px * (0.6 + 0.4 * sin(i * 77deg));
+        y: (parent.height - self.height) / 2;
+        border-radius: 2px;
+        background: i / 22 <= App.check-progress ? Theme.accent : Theme.faint;
+        animate height, background { duration: 200ms; easing: ease-out; }
+    }
+}
+
+export component LeakPage inherits VerticalLayout {
+    padding: 16px;
+    padding-top: 14px;
+    padding-bottom: 20px;
+
+    if App.checking: Listening { }
+    if !App.checking: HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            property <float> grown: 0.6;
+            init => { self.grown = 1; }
+            animate grown { duration: Theme.push; easing: Motion.glide; }
+            width: 64px;
+            height: 64px;
+            Sign { state: App.check-state; size: 64px * parent.grown; }
+        }
+    }
+    Rectangle { height: 14px; }
+    FadeText { text: App.check-title; }
+    Rectangle { height: 4px; }
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        FadeText { text: App.check-text; font-size: 13px; font-weight: 400; tint: Theme.quiet; }
+    }
+    Rectangle { height: 22px; }
+    if !App.checking: Group {
+        for check[i] in App.checks: Row {
+            first: i == 0;
+            title: check.title;
+            note: check.detail;
+            HorizontalLayout {
+                spacing: 10px;
+                if check.action != "": Button { text: check.action; clicked => { App.check-action(i); } }
+                VerticalLayout { alignment: center; Sign { state: check.state; } }
+            }
+        }
+    }
+    Rectangle { min-height: 20px; vertical-stretch: 1; }
+    HorizontalLayout {
+        alignment: center;
+        Button {
+            text: App.checking ? "Listening…" : "Check Again";
+            large: true;
+            primary: true;
+            enabled: !App.checking;
+            clicked => { App.start-check(); }
+        }
+    }
+}

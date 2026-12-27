@@ -1,0 +1,106 @@
+export struct Bar {
+    // Shares of the full height, 0 to 1.
+    total: float,
+    voice: float,
+    // 0 silence, 1 noise, 2 desktop sound
+    kind: int,
+    // Whether callers hear the noise or desktop sound.
+    passes: bool,
+}
+
+export struct CheckRow {
+    // 0 fine, 1 problem, 2 no answer
+    state: int,
+    title: string,
+    detail: string,
+    action: string,
+}
+
+export struct Step {
+    // 0 done, 1 to do, 2 waiting for the step before
+    state: int,
+    title: string,
+    detail: string,
+    action: string,
+    // Below 0 when nothing is going on.
+    progress: float,
+}
+
+export global App {
+    // Main page
+    in property <string> headline: "Starting…";
+    in property <string> subline;
+    in property <bool> subline-warns;
+    in property <string> subline-action;
+    callback subline-clicked();
+    in property <[Bar]> bars;
+    in property <bool> muted;
+    in property <bool> block-leak: true;
+    in property <bool> remove-noise: true;
+    in property <int> voice: 1;
+    in property <[string]> microphones;
+    in property <int> microphone;
+    in property <string> preview-label: "Record";
+    in property <float> preview-progress: -1;
+    callback set-block-leak(bool);
+    callback set-remove-noise(bool);
+    callback set-voice(int);
+    callback set-microphone(int);
+    callback preview-clicked();
+
+    // Leak check
+    in property <bool> checking;
+    in property <float> check-progress;
+    in property <int> check-state;
+    in property <string> check-title;
+    in property <string> check-text;
+    in property <[CheckRow]> checks;
+    callback open-leak-check();
+    callback start-check();
+    callback check-action(int);
+
+    // Setting up
+    in property <[Step]> steps;
+    in property <bool> steps-done;
+    in property <string> steps-note;
+    in property <string> steps-link;
+    callback step-action(int);
+    callback steps-link-clicked();
+
+    // Settings
+    in property <bool> autostart;
+    in property <bool> keep-running: true;
+    in property <bool> has-tray: true;
+    in property <int> appearance;
+    in property <bool> less-motion;
+    in property <int> noise-strength: 2;
+    in property <[string]> speakers;
+    in property <int> speaker;
+    in property <string> delay;
+    in property <bool> can-uninstall;
+    callback set-autostart(bool);
+    callback set-keep-running(bool);
+    callback set-appearance(int);
+    callback set-less-motion(bool);
+    callback set-noise-strength(int);
+    callback set-speaker(int);
+    callback uninstall();
+
+    // Updates
+    in property <string> version;
+    in property <string> update-title;
+    in property <string> update-text;
+    in property <string> update-action;
+    in property <bool> update-busy;
+    in property <float> update-progress: -1;
+    in property <bool> auto-update: true;
+    in property <bool> update-waiting;
+    callback update-clicked();
+    callback set-auto-update(bool);
+    callback open-notes();
+
+    // Window
+    callback drag();
+    callback minimize();
+    callback close();
+}
