@@ -1,0 +1,50 @@
+name: Windows check
+on:
+  push:
+    branches: [windows-check]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUST_BACKTRACE: "1"
+        run: |
+          $out = "$PWD\out-${{ matrix.os }}"; mkdir $out | Out-Null
+          gh run download 52103680491 -n windows -D files
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            try {
+              $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+              $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $bmp.Save("$out\$name.png")
+            } catch { "shot: $_" | Out-File -Append "$out\log.txt" }
+          }
+          function Try-Run($name, $file, $wait) {
+            $p = Start-Process $file -PassThru -RedirectStandardError "$out\$name.err.txt" -RedirectStandardOutput "$out\$name.out.txt"
+            $null = $p.Handle
+            Start-Sleep $wait; $p.Refresh()
+            "$name exited=$($p.HasExited) code=$($p.ExitCode) window='$($p.MainWindowTitle)' handle=$($p.MainWindowHandle) ram=$([int]($p.WorkingSet64/1MB))MB" | Tee-Object -Append "$out\log.txt"
+            Shot $name; return $p
+          }
+          $setup = (Get-ChildItem files -Recurse -Filter *-setup.exe)[0].FullName
+          $p = Try-Run "setup" $setup 8; if ($p -is [array]) { $p = $p[-1] }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          $q = Start-Process $setup "--silent" -PassThru -Wait -RedirectStandardError "$out\silent.err.txt"
+          "silent install code=$($q.ExitCode)" | Out-File -Append "$out\log.txt"
+          $dir = "$env:LOCALAPPDATA\Programs\Solo"
+          Get-ChildItem $dir -ErrorAction SilentlyContinue | Out-File -Append "$out\log.txt"
+          if (Test-Path "$dir\solo.exe") { Try-Run "solo" "$dir\solo.exe" 10 | Out-Null }
+          Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue | Format-List TimeCreated, Message | Out-File -Append "$out\log.txt"
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git checkout -q -b "check-${{ matrix.os }}"; git add -f $out; git commit -q -m "Results"; git push -qf origin "check-${{ matrix.os }}"
