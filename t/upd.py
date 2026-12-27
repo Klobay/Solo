@@ -7,9 +7,9 @@ def pids(): return [l.split(",")[1].strip('"') for l in subprocess.run('tasklist
 def shot(n):
     subprocess.run(["powershell", "-File", "t/shot.ps1"]); os.replace("out-sound/sound.png", f"out-sound/{n}.png")
 def click(x, y):
-    h = u.FindWindowW(None, "Solo"); u.SetForegroundWindow(h); p = wintypes.POINT(0, 0); u.ClientToScreen(h, ctypes.byref(p)); u.SetCursorPos(p.x + x, p.y + y); time.sleep(.3); u.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); u.mouse_event(4, 0, 0, 0, 0); time.sleep(1.5)
+    u.FindWindowW.restype = wintypes.HWND; u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]; u.ClientToScreen.argtypes = [wintypes.HWND, ctypes.c_void_p]; h = u.FindWindowW(None, "Solo"); u.SetWindowPos(h, -1, 0, 0, 0, 0, 0x43); p = wintypes.POINT(0, 0); u.ClientToScreen(h, ctypes.byref(p)); u.SetCursorPos(p.x + x, p.y + y); time.sleep(.3); u.mouse_event(2, 0, 0, 0, 0); time.sleep(.05); u.mouse_event(4, 0, 0, 0, 0); time.sleep(1.5)
 if not pids(): subprocess.Popen([exe])
-time.sleep(12); a = pids(); print("before", sha(), a, flush=True); click(307, 22); shot("u1"); click(364, 100); shot("u2")
+time.sleep(12); a = pids(); print("before", sha(), a, flush=True); click(209, 562); shot("u0"); click(307, 22); shot("u1"); click(364, 100); shot("u2")
 for i in range(90):
     time.sleep(1); b = pids()
     if b and b != a: break
