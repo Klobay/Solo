@@ -10,8 +10,10 @@ use crate::C32;
 const DECIMATE: usize = 6;
 const FFT: usize = 8192;
 const HALF: usize = FFT / 2;
-/// The mic is shifted by this much here so that small negative lags are seen (20 ms).
-const EARLY: usize = 160;
+/// The mic is shifted by this much here so that negative lags are seen (150 ms).
+/// They are common on Windows: sound that leaks inside the PC gets to the mic input
+/// before the copy of the playback gets here.
+const EARLY: usize = 1200;
 
 pub struct DelayEstimator {
     lowpass: Vec<f32>,

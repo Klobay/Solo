@@ -1,5 +1,6 @@
 use crate::{
-    canceller::LeakCanceller, denoise::Denoiser, power_db, residual::ResidualSuppressor, Voice, VoiceStyle, BLOCK,
+    bands, canceller::LeakCanceller, denoise::Denoiser, hum::HumFilter, polish::Polish, power_db,
+    residual::ResidualSuppressor, Voice, VoiceStyle, BLOCK,
 };
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -17,6 +18,10 @@ impl Default for Params {
         Self { block_leak: true, remove_noise: true, noise_limit_db: 100.0, voice: VoiceStyle::Clear, muted: false }
     }
 }
+
+/// Sound this far below the leak may be what blocking left over. It passes, but
+/// the later stages must not take it for the user's voice and turn it up.
+const LEFTOVER_DB: f32 = 10.0;
 
 /// Levels of one block in dBFS.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -38,7 +43,9 @@ pub struct Processor {
     params: Params,
     canceller: LeakCanceller,
     residual: ResidualSuppressor,
+    hum: HumFilter,
     denoiser: Option<Denoiser>,
+    polish: Polish,
     voice: Voice,
     clean: Vec<f32>,
     fade: f32,
@@ -51,7 +58,9 @@ impl Processor {
             params: Params::default(),
             canceller: LeakCanceller::new(),
             residual: ResidualSuppressor::new(),
+            hum: HumFilter::new(),
             denoiser: if with_denoiser { Some(Denoiser::new()?) } else { None },
+            polish: Polish::new(),
             voice: Voice::new(),
             clean: vec![0.0; BLOCK],
             fade: 1.0,
@@ -71,10 +80,10 @@ impl Processor {
     /// Delay from input to output in samples, not counting the block itself.
     pub fn delay(&self) -> usize {
         let noise = match &self.denoiser {
-            Some(d) if self.params.remove_noise => d.delay(),
+            Some(d) if self.params.remove_noise => d.delay() + Polish::delay(),
             _ => 0,
         };
-        self.canceller.mic_delay() + 120 + noise + Voice::delay()
+        self.canceller.mic_delay() + bands::OVERLAP + noise + Voice::delay()
     }
 
     pub fn leak_lag(&self) -> Option<isize> {
@@ -114,17 +123,25 @@ impl Processor {
         meters.voice = before;
         meters.noise = -100.0;
         if let (true, Some(d)) = (self.params.remove_noise, &mut self.denoiser) {
+            self.hum.process(&mut self.clean);
             if d.process(&mut self.clean).is_ok() {
+                // With a milder setting some background is meant to stay.
+                let depth = if self.params.noise_limit_db >= 100.0 { 30.0 } else { 0.0 };
+                let own = power_db(&self.clean) > meters.leak - LEFTOVER_DB;
+                self.polish.process(&mut self.clean, depth, own);
                 meters.voice = power_db(&self.clean);
                 let gone = 10f32.powf(before / 10.0) - 10f32.powf(meters.voice / 10.0);
                 meters.noise = (10.0 * gone.max(1e-10).log10()).max(-100.0);
             }
         }
-        self.voice.process(&mut self.clean);
+        let own = power_db(&self.clean) > meters.leak - LEFTOVER_DB;
+        self.voice.process(&mut self.clean, own);
         if self.clean.iter().any(|v| !v.is_finite()) {
             log::error!("sound engine produced an invalid value, restarting its filters");
             self.canceller = LeakCanceller::new();
             self.residual = ResidualSuppressor::new();
+            self.hum = HumFilter::new();
+            self.polish = Polish::new();
             self.voice = Voice::new();
             self.voice.set_style(self.params.voice);
             self.clean.copy_from_slice(mic);

@@ -19,9 +19,13 @@ const PARTS: usize = 12;
 const MARGIN: isize = 240;
 /// How much the leak path is assumed to wander from block to block.
 const TRANSITION: f32 = 0.9995;
-/// Starting guess for the squared error of the unknown leak path.
-const UNCERTAIN: f32 = 0.02;
 const MAX_DELAY: usize = 48_000;
+
+/// Starting guess for the squared error of the unknown leak path. It may be as
+/// strong as the playback itself, and gets weaker with each partition.
+fn uncertain(part: usize) -> f32 {
+    10f32.powf(-0.2 * part as f32)
+}
 
 pub struct LeakCanceller {
     fwd: Arc<dyn RealToComplex<f32>>,
@@ -67,7 +71,7 @@ impl LeakCanceller {
             scratch: vec![C32::default(); n],
             x: (0..PARTS).map(|_| zeros()).collect(),
             w: (0..PARTS).map(|_| zeros()).collect(),
-            p: (0..PARTS).map(|_| [vec![UNCERTAIN; BINS], vec![UNCERTAIN; BINS]]).collect(),
+            p: (0..PARTS).map(|part| [vec![uncertain(part); BINS], vec![uncertain(part); BINS]]).collect(),
             psi: vec![1e-3; BINS],
             prev: [vec![0.0; BLOCK], vec![0.0; BLOCK]],
             head: 0,
@@ -99,7 +103,7 @@ impl LeakCanceller {
             for ch in 0..CHANNELS {
                 self.w[part][ch].fill(C32::default());
                 self.x[part][ch].fill(C32::default());
-                self.p[part][ch].fill(UNCERTAIN);
+                self.p[part][ch].fill(uncertain(part));
             }
         }
         self.prev.iter_mut().for_each(|p| p.fill(0.0));

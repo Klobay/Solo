@@ -5022,7 +5022,7 @@ dependencies = [
 
 [[package]]
 name = "solo"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "dirs",
@@ -5044,7 +5044,7 @@ dependencies = [
 
 [[package]]
 name = "solo-dsp"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "deep_filter",
@@ -5056,7 +5056,7 @@ dependencies = [
 
 [[package]]
 name = "solo-needs"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "libc",
@@ -5070,7 +5070,7 @@ dependencies = [
 
 [[package]]
 name = "solo-setup"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "dirs",
