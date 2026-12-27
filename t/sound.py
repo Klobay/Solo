@@ -6,7 +6,7 @@ def show(*a): print(*a, flush=True)
 for d in sc.all_speakers(): show("speaker", d.name, d.id)
 for d in sc.all_microphones(): show("mic", d.name, d.id)
 pick = lambda l, *w: next(d for d in l if all(x.lower() in d.name.lower() for x in w))
-spk = pick(sc.all_speakers(), "hi-fi"); mic = pick(sc.all_microphones(), "hi-fi"); out = pick(sc.all_microphones(), "cable output", "virtual")
+spk = pick(sc.all_speakers(), "cable input", "virtual"); mic = pick(sc.all_microphones(), "cable output", "virtual"); out = pick(sc.all_microphones(), "hi-fi")
 t = np.arange(R * 14) / R
 rng = np.random.default_rng(1)
 m = np.zeros_like(t)

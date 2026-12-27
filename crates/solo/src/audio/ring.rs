@@ -3,8 +3,9 @@ use std::collections::VecDeque;
 /// Passes audio between two devices whose clocks differ slightly.
 ///
 /// The reader asks for blocks. The lowest fill level of each second is steered
-/// toward a small reserve by reading up to 0.1 % faster or slower. While the
-/// level is close enough, samples pass through unchanged.
+/// toward a small reserve by reading up to 0.3 % faster or slower. While the
+/// level is close enough, samples pass through unchanged. Where sound is missing or
+/// skipped, the edges are smoothed so that no click is heard.
 pub struct DriftRing {
     channels: usize,
     buf: VecDeque<f32>,
@@ -16,13 +17,20 @@ pub struct DriftRing {
     primed: bool,
     lowest: usize,
     counted: usize,
+    /// The next samples do not follow on from the last ones.
+    jumped: bool,
+    last: Vec<f32>,
+    /// What is left of the step at the last jump, per channel.
+    step: Vec<f32>,
     pub underruns: u32,
 }
 
 const WINDOW: usize = 48_000;
 const DEADBAND: f64 = 240.0;
-/// More than this above the reserve is dropped at once (80 ms).
-const TOO_LATE: usize = 3840;
+/// More than this above the reserve is dropped at once (50 ms).
+const TOO_LATE: usize = 2400;
+/// Steps fade by this much per frame, down to a tenth in 2 ms.
+const SMOOTH: f32 = 0.976;
 
 impl DriftRing {
     /// `reserve` is how many frames should be left after a read.
@@ -37,6 +45,9 @@ impl DriftRing {
             primed: false,
             lowest: usize::MAX,
             counted: 0,
+            jumped: false,
+            last: vec![0.0; channels],
+            step: vec![0.0; channels],
             underruns: 0,
         }
     }
@@ -67,11 +78,36 @@ impl DriftRing {
         if self.buf.len() > max {
             let extra = self.buf.len() - max;
             self.buf.drain(..extra - extra % self.channels);
+            self.jumped = true;
         }
     }
 
     /// Fills `out`, or writes silence and returns `false` when there is too little.
     pub fn pull(&mut self, out: &mut [f32]) -> bool {
+        let enough = self.take(out);
+        self.jumped |= !enough;
+        for frame in out.chunks_exact_mut(self.channels) {
+            for (ch, v) in frame.iter_mut().enumerate() {
+                if self.jumped {
+                    self.step[ch] = self.last[ch] - *v;
+                }
+                if self.step[ch] != 0.0 {
+                    *v += self.step[ch];
+                    self.step[ch] *= SMOOTH;
+                    if self.step[ch].abs() < 1e-5 {
+                        self.step[ch] = 0.0;
+                    }
+                }
+                self.last[ch] = *v;
+            }
+            self.jumped = false;
+        }
+        // Sound comes back after silence with a step of its own.
+        self.jumped = !enough;
+        enough
+    }
+
+    fn take(&mut self, out: &mut [f32]) -> bool {
         let n = out.len() / self.channels;
         let exact = self.ratio == 1.0 && self.frac == 0.0;
         // Interpolating looks up to three frames ahead.
@@ -124,11 +160,12 @@ impl DriftRing {
         if self.lowest > self.reserve + TOO_LATE {
             let extra = self.lowest - self.reserve;
             self.buf.drain(..extra * self.channels);
+            self.jumped = true;
             self.ratio = 1.0;
         } else {
             let off = self.lowest as f64 - self.reserve as f64;
             let off = off - off.clamp(-DEADBAND, DEADBAND);
-            self.ratio = 1.0 + (off * 4e-6).clamp(-1e-3, 1e-3);
+            self.ratio = 1.0 + (off * 4e-6).clamp(-3e-3, 3e-3);
         }
         self.lowest = usize::MAX;
         self.counted = 0;
@@ -188,6 +225,27 @@ mod tests {
             assert_eq!(ring.underruns, 0, "{ppm} ppm");
             assert!(worst < 2400, "{ppm} ppm: {worst} frames behind");
         }
+    }
+
+    #[test]
+    fn gaps_and_skips_do_not_click() {
+        let mut ring = DriftRing::new(1, 240);
+        let mut out = [0.0; 480];
+        let (mut t, mut last, mut steepest) = (0, 0.0f32, 0.0f32);
+        for i in 0..2000 {
+            // The device stalls now and then, and later sends too much at once.
+            let n = if i % 97 < 2 { 0 } else { 480 } + if i == 1000 { 9600 } else { 0 };
+            let tone: Vec<f32> = (t..t + n).map(|k| (k as f32 * 0.02).sin()).collect();
+            t += n;
+            ring.push(&tone);
+            ring.pull(&mut out);
+            for v in out {
+                steepest = steepest.max((v - last).abs());
+                last = v;
+            }
+        }
+        assert!(ring.underruns > 5);
+        assert!(steepest < 0.06, "steps by {steepest}");
     }
 
     #[test]

@@ -386,12 +386,6 @@ fn voice(shared: &Shared) {
                 left[i] = frame[0];
                 right[i] = frame[1];
             }
-            if let Some(f) = &mut dump {
-                use std::io::Write;
-                let mut v = Vec::new();
-                for i in 0..BLOCK { for x in [mic[i], left[i], right[i]] { v.extend(((x * 32767.0) as i16).to_le_bytes()); } }
-                let _ = f.write_all(&v);
-            }
             let params = lock(&shared.config).params;
             processor.set_params(params);
             let result = catch_unwind(AssertUnwindSafe(|| processor.process(&mic, &left, &right, &mut out)));
@@ -408,6 +402,12 @@ fn voice(shared: &Shared) {
                 Meters { mic: solo_dsp::power_db(&mic), ..Default::default() }
             });
             lock(&shared.clean).push(&out);
+            if let Some(f) = &mut dump {
+                use std::io::Write;
+                let mut v = Vec::new();
+                for i in 0..BLOCK { for x in [mic[i], left[i], right[i], out[i]] { v.extend(((x * 32767.0) as i16).to_le_bytes()); } }
+                let _ = f.write_all(&v);
+            }
             record(shared, &mic, &out);
             note(shared, meters);
             blocks += 1;

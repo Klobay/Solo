@@ -386,7 +386,7 @@ impl Control {
     pub fn open_virtual_mic(&mut self) -> Result<Box<dyn Output>> {
         let mut cables: Vec<Device> = self.list(eRender)?.into_iter().filter(|d| is_cable(&d.name)).collect();
         // Newer versions also offer "CABLE In 16 Ch". The plain one comes first.
-        cables.sort_by_key(|d| !d.name.starts_with("CABLE Input"));
+        cables.sort_by_key(|d| !d.name.starts_with("Hi-Fi"));
         let cable = cables.into_iter().next();
         let cable = cable.ok_or_else(|| anyhow!("VB-CABLE is not installed"))?;
         self.open_speaker(&cable)
@@ -400,7 +400,7 @@ impl Control {
 
 /// Both ends of the free VB-CABLE: "CABLE Input" and "CABLE Output".
 fn is_cable(name: &str) -> bool {
-    name.contains("VB-Audio Virtual Cable") || name.starts_with("CABLE ")
+    name.contains("Hi-Fi Cable")
 }
 
 fn pick(devices: Vec<Device>, wanted: Option<&str>, defaults: [Option<String>; 2]) -> Option<Device> {
