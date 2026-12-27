@@ -1,0 +1,462 @@
+cdb there: True
+
+************* Preparing the environment for Debugger Extensions Gallery repositories **************
+   ExtensionRepository : Implicit
+   UseExperimentalFeatureForNugetShare : true
+   AllowNugetExeUpdate : true
+   NonInteractiveNuget : true
+   AllowNugetMSCredentialProviderInstall : true
+   AllowParallelInitializationOfLocalRepositories : true
+
+   EnableRedirectToV8JsProvider : false
+
+   -- Configuring repositories
+      ----> Repository : LocalInstalled, Enabled: true
+      ----> Repository : UserExtensions, Enabled: true
+
+>>>>>>>>>>>>> Preparing the environment for Debugger Extensions Gallery repositories completed, duration 0.031 seconds
+
+************* Waiting for Debugger Extensions Gallery to Initialize **************
+
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.235 seconds
+   ----> Repository : UserExtensions, Enabled: true, Packages count: 0
+   ----> Repository : LocalInstalled, Enabled: true, Packages count: 29
+
+Microsoft (R) Windows Debugger Version 10.0.26100.4202 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+CommandLine: D:\a\Solo\Solo\files\Solo-0.2.0-setup.exe --silent
+
+************* Path validation summary **************
+Response                         Time (ms)     Location
+Deferred                                       srv*
+Symbol search path is: srv*
+Executable search path is: 
+
++------------------------------------------------------------------------+
+| This target supports Hardware-enforced Stack Protection. A HW based    |
+| "Shadow Stack" may be available to assist in debugging and analysis.   |
+| See aka.ms/userhsp for more info.                                      |
+|                                                                        |
+| dps @ssp                                                               |
+|                                                                        |
++------------------------------------------------------------------------+
+
+ModLoad: 00007ff6`7c1f0000 00007ff6`7d114000   image00007ff6`7c1f0000
+ModLoad: 00007ffe`13c00000 00007ffe`13e04000   ntdll.dll
+ModLoad: 00007ffe`12900000 00007ffe`129be000   C:\Windows\System32\KERNEL32.DLL
+ModLoad: 00007ffe`11550000 00007ffe`118c1000   C:\Windows\System32\KERNELBASE.dll
+ModLoad: 00007ffe`0d810000 00007ffe`0d8a2000   C:\Windows\SYSTEM32\apphelp.dll
+ModLoad: 00007ffe`13830000 00007ffe`13861000   C:\Windows\System32\imm32.dll
+ModLoad: 00007ffe`11130000 00007ffe`11156000   C:\Windows\System32\win32u.dll
+ModLoad: 00007ffe`11280000 00007ffe`112ff000   C:\Windows\System32\bcryptprimitives.dll
+ModLoad: 00007ffe`12b80000 00007ffe`12c33000   C:\Windows\System32\advapi32.dll
+ModLoad: 00007ffe`126c0000 00007ffe`12763000   C:\Windows\System32\msvcrt.dll
+ModLoad: 00007ffe`12850000 00007ffe`128f7000   C:\Windows\System32\sechost.dll
+ModLoad: 00007ffe`118d0000 00007ffe`118f7000   C:\Windows\System32\bcrypt.dll
+ModLoad: 00007ffe`11c40000 00007ffe`11d60000   C:\Windows\System32\RPCRT4.dll
+ModLoad: 00007ffe`12770000 00007ffe`1284a000   C:\Windows\System32\oleaut32.dll
+ModLoad: 00007ffe`11a70000 00007ffe`11b10000   C:\Windows\System32\msvcp_win.dll
+ModLoad: 00007ffe`0f700000 00007ffe`0f72f000   C:\Windows\SYSTEM32\dwmapi.dll
+ModLoad: 00007ffd`e5c80000 00007ffd`e5ee1000   C:\Windows\SYSTEM32\dwrite.dll
+ModLoad: 00007ffe`113c0000 00007ffe`114d0000   C:\Windows\System32\ucrtbase.dll
+ModLoad: 000001dc`48f00000 000001dc`49010000   C:\Windows\System32\ucrtbase.dll
+ModLoad: 00007ffe`12e90000 00007ffe`13200000   C:\Windows\System32\combase.dll
+ModLoad: 00007ffe`13680000 00007ffe`13826000   C:\Windows\System32\USER32.dll
+ModLoad: 00007ffe`139c0000 00007ffe`139ec000   C:\Windows\System32\GDI32.dll
+ModLoad: 00007ffe`12c40000 00007ffe`12d75000   C:\Windows\System32\ole32.dll
+ModLoad: 00007ffe`11160000 00007ffe`1127f000   C:\Windows\System32\gdi32full.dll
+ModLoad: 00007ffd`e5870000 00007ffd`e5c7c000   C:\Windows\SYSTEM32\uiautomationcore.dll
+ModLoad: 00007ffd`dfe60000 00007ffd`dff12000   C:\Windows\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_5.82.20348.5139_none_37738d8d16612594\comctl32.dll
+ModLoad: 00007ffe`11f60000 00007ffe`126bb000   C:\Windows\System32\shell32.dll
+ModLoad: 00007ffe`12e10000 00007ffe`12e6f000   C:\Windows\System32\shlwapi.dll
+ModLoad: 00007ffe`0f2f0000 00007ffe`0f394000   C:\Windows\SYSTEM32\uxtheme.dll
+(194c.7bc): Access violation - code c0000005 (first chance)
+First chance exceptions are reported before any exception handling.
+This exception may be expected and handled.
+Solo_0_2_0_setup+0x6ea796:
+00007ff6`7c8da796 488b90f00a1f3c  mov     rdx,qword ptr [rax+3C1F0AF0h] ds:000001dc`84fbb4c0=????????????????
+0:000> cdb: Reading initial command '.ecxr; r; u @rip-20 L12; kb 20; lm; !address @rip; q'
+Unable to get exception context, HRESULT 0x8000FFFF
+rax=000001dc48dca9d0 rbx=0000000000000010 rcx=000001dc48dca940
+rdx=00007ff67cea4078 rsi=00007ff67cea4078 rdi=0000009e319ffb28
+rip=00007ff67c8da796 rsp=0000009e319ffa70 rbp=0000009e319ffad0
+ r8=0000000000000002  r9=000001dc4a737bb0 r10=0000000000000000
+r11=0000009e319ff9a8 r12=000001dc4a737bb0 r13=000001dc4a737b30
+r14=0000000000000000 r15=0000000000000000
+iopl=0         nv up ei pl nz na pe nc
+cs=0033  ss=002b  ds=002b  es=002b  fs=0053  gs=002b             efl=00010202
+Solo_0_2_0_setup+0x6ea796:
+00007ff6`7c8da796 488b90f00a1f3c  mov     rdx,qword ptr [rax+3C1F0AF0h] ds:000001dc`84fbb4c0=????????????????
+Solo_0_2_0_setup+0x6ea776:
+00007ff6`7c8da776 ec              in      al,dx
+00007ff6`7c8da777 68488d6c24      push    246C8D48h
+00007ff6`7c8da77c 60              ???
+00007ff6`7c8da77d 4889d6          mov     rsi,rdx
+00007ff6`7c8da780 4889cf          mov     rdi,rcx
+00007ff6`7c8da783 8b05a3ba8000    mov     eax,dword ptr [Solo_0_2_0_setup+0xef622c (00007ff6`7d0e622c)]
+00007ff6`7c8da789 65488b0c2558000000 mov   rcx,qword ptr gs:[58h]
+00007ff6`7c8da792 488b04c1        mov     rax,qword ptr [rcx+rax*8]
+00007ff6`7c8da796 488b90f00a1f3c  mov     rdx,qword ptr [rax+3C1F0AF0h]
+00007ff6`7c8da79d 4885d2          test    rdx,rdx
+00007ff6`7c8da7a0 7526            jne     Solo_0_2_0_setup+0x6ea7c8 (00007ff6`7c8da7c8)
+00007ff6`7c8da7a2 488d88f00a1f3c  lea     rcx,[rax+3C1F0AF0h]
+00007ff6`7c8da7a9 488b0580b98000  mov     rax,qword ptr [Solo_0_2_0_setup+0xef6130 (00007ff6`7d0e6130)]
+00007ff6`7c8da7b0 4883f8ff        cmp     rax,0FFFFFFFFFFFFFFFFh
+00007ff6`7c8da7b4 7473            je      Solo_0_2_0_setup+0x6ea829 (00007ff6`7c8da829)
+00007ff6`7c8da7b6 488d5001        lea     rdx,[rax+1]
+00007ff6`7c8da7ba f0480fb1156db98000 lock cmpxchg qword ptr [Solo_0_2_0_setup+0xef6130 (00007ff6`7d0e6130)],rdx
+00007ff6`7c8da7c3 75eb            jne     Solo_0_2_0_setup+0x6ea7b0 (00007ff6`7c8da7b0)
+RetAddr               : Args to Child                                                           : Call Site
+00007ff6`7c87c9ed     : 00000000`00000000 00000000`00000000 000001dc`4a737b30 00007ff6`7c1f144d : Solo_0_2_0_setup+0x6ea796
+00007ff6`7c1f1307     : 00000000`00000008 00000000`00000009 00000000`00000000 00000000`00000000 : Solo_0_2_0_setup+0x68c9ed
+00007ff6`7c1f13fa     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : Solo_0_2_0_setup+0x1307
+00007ffe`12914f80     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : Solo_0_2_0_setup+0x13fa
+00007ffe`13c7eddb     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : KERNEL32!BaseThreadInitThunk+0x10
+00000000`00000000     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : ntdll!RtlUserThreadStart+0x2b
+start             end                 module name
+00007ff6`7c1f0000 00007ff6`7d114000   Solo_0_2_0_setup   (no symbols)           
+00007ffd`dfe60000 00007ffd`dff12000   comctl32   (deferred)             
+00007ffd`e5870000 00007ffd`e5c7c000   uiautomationcore   (deferred)             
+00007ffd`e5c80000 00007ffd`e5ee1000   dwrite     (deferred)             
+00007ffe`0d810000 00007ffe`0d8a2000   apphelp    (deferred)             
+00007ffe`0f2f0000 00007ffe`0f394000   uxtheme    (deferred)             
+00007ffe`0f700000 00007ffe`0f72f000   dwmapi     (deferred)             
+00007ffe`11130000 00007ffe`11156000   win32u     (deferred)             
+00007ffe`11160000 00007ffe`1127f000   gdi32full   (deferred)             
+00007ffe`11280000 00007ffe`112ff000   bcryptprimitives   (deferred)             
+00007ffe`113c0000 00007ffe`114d0000   ucrtbase   (deferred)             
+00007ffe`11550000 00007ffe`118c1000   KERNELBASE   (deferred)             
+00007ffe`118d0000 00007ffe`118f7000   bcrypt     (deferred)             
+00007ffe`11a70000 00007ffe`11b10000   msvcp_win   (deferred)             
+00007ffe`11c40000 00007ffe`11d60000   RPCRT4     (deferred)             
+00007ffe`11f60000 00007ffe`126bb000   shell32    (deferred)             
+00007ffe`126c0000 00007ffe`12763000   msvcrt     (deferred)             
+00007ffe`12770000 00007ffe`1284a000   oleaut32   (deferred)             
+00007ffe`12850000 00007ffe`128f7000   sechost    (deferred)             
+00007ffe`12900000 00007ffe`129be000   KERNEL32   (pdb symbols)          C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\sym\kernel32.pdb\28771229B3F62D42B99B7DE9E8B2557F1\kernel32.pdb
+00007ffe`12b80000 00007ffe`12c33000   advapi32   (deferred)             
+00007ffe`12c40000 00007ffe`12d75000   ole32      (deferred)             
+00007ffe`12e10000 00007ffe`12e6f000   shlwapi    (deferred)             
+00007ffe`12e90000 00007ffe`13200000   combase    (deferred)             
+00007ffe`13680000 00007ffe`13826000   USER32     (deferred)             
+00007ffe`13830000 00007ffe`13861000   imm32      (deferred)             
+00007ffe`139c0000 00007ffe`139ec000   GDI32      (deferred)             
+00007ffe`13c00000 00007ffe`13e04000   ntdll      (pdb symbols)          C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\sym\ntdll.pdb\BB5E6C87D91B531421A790C7FFFC0A4D1\ntdll.pdb
+
+
+Building memory map: 0000000000000000
+Building memory map: 000000007ffe0000
+Building memory map: 000000007ffe1000
+Building memory map: 000000007ffe3000
+Building memory map: 000000007ffe4000
+Building memory map: 0000009e31600000
+Building memory map: 0000009e317ad000
+Building memory map: 0000009e317b6000
+Building memory map: 0000009e31800000
+Building memory map: 0000009e319f9000
+Building memory map: 0000009e319fc000
+Building memory map: 0000009e31a00000
+Building memory map: 0000009e31bfa000
+Building memory map: 0000009e31bfd000
+Building memory map: 0000009e31c00000
+Building memory map: 0000009e31dfb000
+Building memory map: 0000009e31dfe000
+Building memory map: 0000009e31e00000
+Building memory map: 0000009e31ffb000
+Building memory map: 0000009e31ffe000
+Building memory map: 0000009e32000000
+Building memory map: 000001dc48c00000
+Building memory map: 000001dc48c10000
+Building memory map: 000001dc48c13000
+Building memory map: 000001dc48c20000
+Building memory map: 000001dc48c3e000
+Building memory map: 000001dc48c40000
+Building memory map: 000001dc48c44000
+Building memory map: 000001dc48c50000
+Building memory map: 000001dc48c51000
+Building memory map: 000001dc48c60000
+Building memory map: 000001dc48c62000
+Building memory map: 000001dc48c70000
+Building memory map: 000001dc48c81000
+Building memory map: 000001dc48c90000
+Building memory map: 000001dc48ca1000
+Building memory map: 000001dc48cb0000
+Building memory map: 000001dc48cb3000
+Building memory map: 000001dc48cc0000
+Building memory map: 000001dc48d89000
+Building memory map: 000001dc48d90000
+Building memory map: 000001dc48da1000
+Building memory map: 000001dc48db0000
+Building memory map: 000001dc48dba000
+Building memory map: 000001dc48dc0000
+Building memory map: 000001dc48df8000
+Building memory map: 000001dc48ec0000
+Building memory map: 000001dc48ed1000
+Building memory map: 000001dc48ee0000
+Building memory map: 000001dc48eea000
+Building memory map: 000001dc48ef0000
+Building memory map: 000001dc48ef1000
+Building memory map: 000001dc48f00000
+Building memory map: 000001dc48f05000
+Building memory map: 000001dc49100000
+Building memory map: 000001dc49104000
+Building memory map: 000001dc49108000
+Building memory map: 000001dc49110000
+Building memory map: 000001dc49291000
+Building memory map: 000001dc492a0000
+Building memory map: 000001dc492c9000
+Building memory map: 000001dc4a6a1000
+Building memory map: 000001dc4a6b0000
+Building memory map: 000001dc4a6b1000
+Building memory map: 000001dc4a730000
+Building memory map: 000001dc4a738000
+Building memory map: 000001dc4a740000
+Building memory map: 000001dc4a7f0000
+Building memory map: 000001dc4a7f2000
+Building memory map: 000001dc4a800000
+Building memory map: 000001dc4a810000
+Building memory map: 000001dc4a818000
+Building memory map: 000001dc4a820000
+Building memory map: 00007ff4d2c70000
+Building memory map: 00007ff4d2c75000
+Building memory map: 00007ff4d2d70000
+Building memory map: 00007ff5d2d90000
+Building memory map: 00007ff5d4d90000
+Building memory map: 00007ff5d4d91000
+Building memory map: 00007ff5d4da0000
+Building memory map: 00007ff5d4da1000
+Building memory map: 00007ff67c1f0000
+Building memory map: 00007ff67c1f1000
+Building memory map: 00007ff67caba000
+Building memory map: 00007ff67cabd000
+Building memory map: 00007ff67d0e6000
+Building memory map: 00007ff67d0e9000
+Building memory map: 00007ff67d0ed000
+Building memory map: 00007ff67d114000
+Building memory map: 00007ffddfe60000
+Building memory map: 00007ffddfe61000
+Building memory map: 00007ffddfeec000
+Building memory map: 00007ffddfef9000
+Building memory map: 00007ffddfefd000
+Building memory map: 00007ffddff12000
+Building memory map: 00007ffde5870000
+Building memory map: 00007ffde5871000
+Building memory map: 00007ffde5b26000
+Building memory map: 00007ffde5be6000
+Building memory map: 00007ffde5be7000
+Building memory map: 00007ffde5be8000
+Building memory map: 00007ffde5be9000
+Building memory map: 00007ffde5bf1000
+Building memory map: 00007ffde5bf3000
+Building memory map: 00007ffde5bf6000
+Building memory map: 00007ffde5bfb000
+Building memory map: 00007ffde5c7c000
+Building memory map: 00007ffde5c80000
+Building memory map: 00007ffde5c81000
+Building memory map: 00007ffde5e07000
+Building memory map: 00007ffde5ea5000
+Building memory map: 00007ffde5eae000
+Building memory map: 00007ffde5ee1000
+Building memory map: 00007ffe0d810000
+Building memory map: 00007ffe0d811000
+Building memory map: 00007ffe0d860000
+Building memory map: 00007ffe0d882000
+Building memory map: 00007ffe0d885000
+Building memory map: 00007ffe0d8a2000
+Building memory map: 00007ffe0f2f0000
+Building memory map: 00007ffe0f2f1000
+Building memory map: 00007ffe0f354000
+Building memory map: 00007ffe0f386000
+Building memory map: 00007ffe0f388000
+Building memory map: 00007ffe0f389000
+Building memory map: 00007ffe0f394000
+Building memory map: 00007ffe0f700000
+Building memory map: 00007ffe0f701000
+Building memory map: 00007ffe0f719000
+Building memory map: 00007ffe0f721000
+Building memory map: 00007ffe0f722000
+Building memory map: 00007ffe0f724000
+Building memory map: 00007ffe0f726000
+Building memory map: 00007ffe0f72f000
+Building memory map: 00007ffe11130000
+Building memory map: 00007ffe11131000
+Building memory map: 00007ffe1113d000
+Building memory map: 00007ffe1114e000
+Building memory map: 00007ffe1114f000
+Building memory map: 00007ffe11156000
+Building memory map: 00007ffe11160000
+Building memory map: 00007ffe11161000
+Building memory map: 00007ffe1120b000
+Building memory map: 00007ffe1125d000
+Building memory map: 00007ffe11262000
+Building memory map: 00007ffe1127f000
+Building memory map: 00007ffe11280000
+Building memory map: 00007ffe11281000
+Building memory map: 00007ffe112e1000
+Building memory map: 00007ffe112f8000
+Building memory map: 00007ffe112f9000
+Building memory map: 00007ffe112ff000
+Building memory map: 00007ffe113c0000
+Building memory map: 00007ffe113c1000
+Building memory map: 00007ffe11483000
+Building memory map: 00007ffe114be000
+Building memory map: 00007ffe114c1000
+Building memory map: 00007ffe114d0000
+Building memory map: 00007ffe11550000
+Building memory map: 00007ffe11551000
+Building memory map: 00007ffe116c9000
+Building memory map: 00007ffe11874000
+Building memory map: 00007ffe11878000
+Building memory map: 00007ffe11879000
+Building memory map: 00007ffe118c1000
+Building memory map: 00007ffe118d0000
+Building memory map: 00007ffe118d1000
+Building memory map: 00007ffe118eb000
+Building memory map: 00007ffe118f1000
+Building memory map: 00007ffe118f2000
+Building memory map: 00007ffe118f7000
+Building memory map: 00007ffe11a70000
+Building memory map: 00007ffe11a71000
+Building memory map: 00007ffe11ac9000
+Building memory map: 00007ffe11b04000
+Building memory map: 00007ffe11b05000
+Building memory map: 00007ffe11b08000
+Building memory map: 00007ffe11b10000
+Building memory map: 00007ffe11c40000
+Building memory map: 00007ffe11c41000
+Building memory map: 00007ffe11d20000
+Building memory map: 00007ffe11d48000
+Building memory map: 00007ffe11d4a000
+Building memory map: 00007ffe11d60000
+Building memory map: 00007ffe11f60000
+Building memory map: 00007ffe11f61000
+Building memory map: 00007ffe12513000
+Building memory map: 00007ffe1264d000
+Building memory map: 00007ffe12656000
+Building memory map: 00007ffe126bb000
+Building memory map: 00007ffe126c0000
+Building memory map: 00007ffe126c1000
+Building memory map: 00007ffe1273a000
+Building memory map: 00007ffe12754000
+Building memory map: 00007ffe12757000
+Building memory map: 00007ffe12759000
+Building memory map: 00007ffe1275c000
+Building memory map: 00007ffe12763000
+Building memory map: 00007ffe12770000
+Building memory map: 00007ffe12771000
+Building memory map: 00007ffe12812000
+Building memory map: 00007ffe12838000
+Building memory map: 00007ffe1283b000
+Building memory map: 00007ffe1284a000
+Building memory map: 00007ffe12850000
+Building memory map: 00007ffe12851000
+Building memory map: 00007ffe128bf000
+Building memory map: 00007ffe128e9000
+Building memory map: 00007ffe128ea000
+Building memory map: 00007ffe128eb000
+Building memory map: 00007ffe128ed000
+Building memory map: 00007ffe128f7000
+Building memory map: 00007ffe12900000
+Building memory map: 00007ffe12901000
+Building memory map: 00007ffe1297f000
+Building memory map: 00007ffe129b3000
+Building memory map: 00007ffe129b4000
+Building memory map: 00007ffe129b5000
+Building memory map: 00007ffe129be000
+Building memory map: 00007ffe12b80000
+Building memory map: 00007ffe12b81000
+Building memory map: 00007ffe12bed000
+Building memory map: 00007ffe12c25000
+Building memory map: 00007ffe12c26000
+Building memory map: 00007ffe12c27000
+Building memory map: 00007ffe12c29000
+Building memory map: 00007ffe12c2a000
+Building memory map: 00007ffe12c33000
+Building memory map: 00007ffe12c40000
+Building memory map: 00007ffe12c41000
+Building memory map: 00007ffe12d1a000
+Building memory map: 00007ffe12d4b000
+Building memory map: 00007ffe12d4d000
+Building memory map: 00007ffe12d75000
+Building memory map: 00007ffe12e10000
+Building memory map: 00007ffe12e11000
+Building memory map: 00007ffe12e46000
+Building memory map: 00007ffe12e67000
+Building memory map: 00007ffe12e69000
+Building memory map: 00007ffe12e6f000
+Building memory map: 00007ffe12e90000
+Building memory map: 00007ffe12e91000
+Building memory map: 00007ffe130eb000
+Building memory map: 00007ffe131ac000
+Building memory map: 00007ffe131b2000
+Building memory map: 00007ffe13200000
+Building memory map: 00007ffe13680000
+Building memory map: 00007ffe13681000
+Building memory map: 00007ffe13716000
+Building memory map: 00007ffe13738000
+Building memory map: 00007ffe1373a000
+Building memory map: 00007ffe13826000
+Building memory map: 00007ffe13830000
+Building memory map: 00007ffe13831000
+Building memory map: 00007ffe13850000
+Building memory map: 00007ffe13857000
+Building memory map: 00007ffe13858000
+Building memory map: 00007ffe13861000
+Building memory map: 00007ffe139c0000
+Building memory map: 00007ffe139c1000
+Building memory map: 00007ffe139d1000
+Building memory map: 00007ffe139e5000
+Building memory map: 00007ffe139e6000
+Building memory map: 00007ffe139ec000
+Building memory map: 00007ffe13c00000
+Building memory map: 00007ffe13c01000
+Building memory map: 00007ffe13d27000
+Building memory map: 00007ffe13d6f000
+Building memory map: 00007ffe13d70000
+Building memory map: 00007ffe13d72000
+Building memory map: 00007ffe13d7a000
+Building memory map: 00007ffe13e04000
+                                     
+Mapping file section regions...
+Mapping module regions...
+Mapping PEB regions...
+Mapping TEB and stack regions...
+Mapping heap regions...
+Mapping page heap regions...
+Mapping other regions...
+Mapping stack trace database regions...
+Mapping activation context regions...
+
+Usage:                  Image
+Base Address:           00007ff6`7c1f1000
+End Address:            00007ff6`7caba000
+Region Size:            00000000`008c9000 (   8.785 MB)
+State:                  00001000          MEM_COMMIT
+Protect:                00000020          PAGE_EXECUTE_READ
+Type:                   01000000          MEM_IMAGE
+Allocation Base:        00007ff6`7c1f0000
+Allocation Protect:     00000080          PAGE_EXECUTE_WRITECOPY
+Image Path:             D:\a\Solo\Solo\files\Solo-0.2.0-setup.exe
+Module Name:            Solo_0_2_0_setup
+Loaded Image Name:      D:\a\Solo\Solo\files\Solo-0.2.0-setup.exe
+Mapped Image Name:      
+More info:              lmv m Solo_0_2_0_setup
+More info:              !lmi Solo_0_2_0_setup
+More info:              ln 0x7ff67c8da796
+More info:              !dh 0x7ff67c1f0000
+
+
+Content source: 1 (target), length: 1df86a
+quit:
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\atlmfc.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\ObjectiveC.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\concurrency.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\cpp_rest.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\stl.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Data.Json.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Geolocation.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Sensors.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Media.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\windows.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\winrt.natvis'
