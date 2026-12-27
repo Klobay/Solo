@@ -369,6 +369,7 @@ fn voice(shared: &Shared) {
     let mut played = vec![0.0; BLOCK * 2];
     let (mut left, mut right) = (vec![0.0; BLOCK], vec![0.0; BLOCK]);
     let mut out = vec![0.0; BLOCK];
+    let mut blocks = 0u64;
     keep_open(
         shared,
         &shared.mic_change,
@@ -400,6 +401,12 @@ fn voice(shared: &Shared) {
             lock(&shared.clean).push(&out);
             record(shared, &mic, &out);
             note(shared, meters);
+            blocks += 1;
+            if blocks % 100 == 0 {
+                let ring = |r: &Mutex<DriftRing>| (lock(r).frames(), lock(r).underruns);
+                let (lag, rings) = (processor.leak_lag(), (ring(&shared.playback), ring(&shared.clean)));
+                log::debug!("{meters:?} lag {lag:?} waiting and ran dry: playback, voice {rings:?}");
+            }
             let delay = (processor.delay() + BLOCK) as u32 / 48;
             let mut status = lock(&shared.status);
             status.delay_ms = delay;

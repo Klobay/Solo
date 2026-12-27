@@ -28,4 +28,6 @@ for block in (False, True):
     show(f"block={block}: seconds 6-11, mic hears {db(box['raw'][6*R:11*R]):.0f} dB, callers hear {db(box['solo'][6*R:11*R]):.0f} dB; seconds 1-3 callers {db(box['solo'][R:3*R]):.0f} dB; running={p.poll() is None}")
     if block: subprocess.run(["powershell", "-File", "t/shot.ps1"])
     p.kill(); p.wait()
-    show(open(f"solo-{block}.log").read()[-1500:])
+    show(open(f"solo-{block}.log").read()[-6000:])
+    import scipy.io.wavfile as w
+    for k in box: w.write(f'out-sound/{k}-{block}.wav', R, (box[k]*32767).astype(np.int16))
