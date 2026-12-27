@@ -1,0 +1,13 @@
+setup exited=False code= window='Solo' handle=393706 ram=19MB
+silent install code=0
+
+    Directory: C:\Users\runneradmin\AppData\Local\Programs\Solo
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a---          12/27/2026 12:14 PM           1095 LICENSE.txt
+-a---          12/27/2026 12:14 PM       48083456 solo.exe
+-a---          12/27/2026 12:14 PM         965430 THIRD-PARTY.txt
+-a---          12/27/2026 12:14 PM       16149504 uninstall.exe
+
+solo exited=False code= window='Solo' handle=197100 ram=59MB
