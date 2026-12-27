@@ -5,47 +5,6 @@ on:
 permissions:
   contents: write
 jobs:
-  engine:
-    runs-on: windows-2022
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - shell: pwsh
-        timeout-minutes: 8
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          mkdir out-sound | Out-Null
-          gh release download v0.2.0 -p '*-setup.exe' -D rel; Start-Process (Get-Item rel\*.exe).FullName '--silent' -Wait
-          function Trust($folder) {
-            Get-ChildItem $folder -Recurse -Include *.cat, *.sys, *.exe | ForEach-Object { (Get-AuthenticodeSignature $_).SignerCertificate } | Where-Object { $_ } | Sort-Object Thumbprint -Unique | ForEach-Object {
-              $s = New-Object System.Security.Cryptography.X509Certificates.X509Store 'TrustedPublisher', 'LocalMachine'; $s.Open('ReadWrite'); $s.Add($_); $s.Close(); "trusted $($_.Subject)" }
-          }
-          & {
-            Set-Service audiosrv -StartupType Automatic; Start-Service audiosrv; Get-Service audio* | Format-Table | Out-String
-            foreach ($z in 'VBCABLE_Driver_Pack46.zip', 'HiFiCableAsioBridgeSetup_v1007.zip') {
-              Invoke-WebRequest "https://download.vb-audio.com/Download_CABLE/$z" -OutFile $z; Expand-Archive $z "drv-$z"; Trust "drv-$z"
-              Get-ChildItem "drv-$z" | ForEach-Object Name
-            }
-            Get-FileHash VBCABLE_Driver_Pack46.zip | ForEach-Object Hash
-            foreach ($f in "drv-VBCABLE_Driver_Pack46.zip\VBCABLE_Setup_x64.exe", (Get-ChildItem "drv-HiFi*" -Recurse -Filter *Setup*.exe)[0].FullName) {
-              $p = Start-Process (Resolve-Path $f) '-i','-h' -PassThru -WorkingDirectory (Split-Path (Resolve-Path $f))
-              if (-not $p.WaitForExit(90000)) { "$f hangs"; powershell -File t/shot.ps1; Stop-Process $p -Force } else { "$f ended $($p.ExitCode)" }
-            }
-            Get-PnpDevice -Class MEDIA, AudioEndpoint | Format-Table -Auto | Out-String -Width 200
-            pip install -q soundcard numpy scipy 2>&1 | Select-Object -Last 1
-            $exe = "$env:LOCALAPPDATA\Programs\Solo\solo.exe"
-            foreach ($k in 'HKLM:', 'HKCU:') { foreach ($n in '', '\NonPackaged') {
-              $r = "$k\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$n"
-              New-Item $r -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $r Value Allow } }
-            New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' -Force | Out-Null
-            Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' LetAppsAccessMicrophone 1
-            python t/eng.py $exe 2>&1
-          } *>&1 | Tee-Object out-sound\log.txt
-      - if: always()
-        shell: bash
-        run: |
-          git config user.name Claude; git config user.email noreply@anthropic.com
-          git checkout -q -b check-engine; git add -f out-sound; git commit -q -m Results; git push -qf origin check-engine
   sound:
     runs-on: windows-2022
     timeout-minutes: 40

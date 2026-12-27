@@ -21,13 +21,13 @@ def rec(dev, box, key):
 exe = sys.argv[1]; folder = os.path.join(os.environ["APPDATA"], "solo"); os.makedirs(folder, exist_ok=True)
 for block in (False, True):
     json.dump({"block_leak": block, "remove_noise": False, "voice": 0, "microphone": mic.id, "speaker": spk.id, "auto_update": False}, open(os.path.join(folder, "settings.json"), "w"))
-    p = subprocess.Popen([exe], stderr=open(f"solo-{block}.log", "w"), env={**os.environ, "RUST_LOG": "solo=debug"}); time.sleep(5)
+    p = subprocess.Popen([exe], stderr=open(f"solo-{block}.log", "w"), env={**os.environ, "RUST_LOG": "solo=debug", "SOLO_DUMP": f"out-sound/dump-{block}.raw"}); time.sleep(5)
     box = {}; th = [threading.Thread(target=rec, args=(d, box, k), daemon=True) for d, k in ((mic, "raw"), (out, "solo"))]
     [x.start() for x in th]; time.sleep(.3); spk.play(st, samplerate=R); [x.join() for x in th]
     if len(box) < 2: p.kill(); show("no recording", open(f"solo-{block}.log").read()[-2500:]); sys.exit(1)
     show(f"block={block}: seconds 6-11, mic hears {db(box['raw'][6*R:11*R]):.0f} dB, callers hear {db(box['solo'][6*R:11*R]):.0f} dB; seconds 1-3 callers {db(box['solo'][R:3*R]):.0f} dB; running={p.poll() is None}")
     if block: subprocess.run(["powershell", "-File", "t/shot.ps1"])
     p.kill(); p.wait()
-    show(open(f"solo-{block}.log").read()[-6000:])
+    show(open(f"solo-{block}.log").read()[-14000:])
     import scipy.io.wavfile as w
     for k in box: w.write(f'out-sound/{k}-{block}.wav', R, (box[k]*32767).astype(np.int16))

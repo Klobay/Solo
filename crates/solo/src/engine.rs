@@ -355,7 +355,9 @@ fn tap(shared: &Shared) {
             c.open_playback_tap(d)
         },
         |stream| {
+            let t = Instant::now();
             stream.read(&mut buf)?;
+            if t.elapsed() > Duration::from_millis(16) { log::debug!("tap waited {:?}", t.elapsed()); }
             lock(&shared.playback).push(&buf);
             Ok(())
         },
@@ -370,6 +372,7 @@ fn voice(shared: &Shared) {
     let (mut left, mut right) = (vec![0.0; BLOCK], vec![0.0; BLOCK]);
     let mut out = vec![0.0; BLOCK];
     let mut blocks = 0u64;
+    let mut dump = std::env::var("SOLO_DUMP").ok().map(|p| std::io::BufWriter::new(std::fs::File::create(p).unwrap()));
     keep_open(
         shared,
         &shared.mic_change,
@@ -382,6 +385,12 @@ fn voice(shared: &Shared) {
             for (i, frame) in played.chunks_exact(2).enumerate() {
                 left[i] = frame[0];
                 right[i] = frame[1];
+            }
+            if let Some(f) = &mut dump {
+                use std::io::Write;
+                let mut v = Vec::new();
+                for i in 0..BLOCK { for x in [mic[i], left[i], right[i]] { v.extend(((x * 32767.0) as i16).to_le_bytes()); } }
+                let _ = f.write_all(&v);
             }
             let params = lock(&shared.config).params;
             processor.set_params(params);
@@ -403,7 +412,10 @@ fn voice(shared: &Shared) {
             note(shared, meters);
             blocks += 1;
             if blocks % 100 == 0 {
-                let ring = |r: &Mutex<DriftRing>| (lock(r).frames(), lock(r).underruns);
+                let ring = |r: &Mutex<DriftRing>| {
+                    let r = lock(r);
+                    (r.frames(), r.underruns)
+                };
                 let (lag, rings) = (processor.leak_lag(), (ring(&shared.playback), ring(&shared.clean)));
                 log::debug!("{meters:?} lag {lag:?} waiting and ran dry: playback, voice {rings:?}");
             }
