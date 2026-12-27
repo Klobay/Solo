@@ -1,0 +1,77 @@
+
+Status   Name               DisplayName
+------   ----               -----------
+Running  AudioEndpointBuil… Windows Audio Endpoint Builder
+Running  Audiosrv           Windows Audio
+
+
+trusted CN=Vincent Burel, OU=Individual Developer, OU=Digital ID Class 3 - Microsoft Software Validation v2, O=No Organization Affiliation, L=Eymet, S=Dordogne, C=FR
+trusted CN=Microsoft Windows Hardware Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US
+trusted CN=BUREL VINCENT Entrepreneur individuel, O=BUREL VINCENT Entrepreneur individuel, STREET=21 avenue des Marguerites, L=Eymet, S=Dordogne, C=FR, OID.1.3.6.1.4.1.311.60.2.1.3=FR, SERIALNUMBER=423 734 177, OID.2.5.4.15=Private Organization
+trusted CN=BUREL VINCENT Entrepreneur individuel, O=BUREL VINCENT Entrepreneur individuel, STREET=21 avenue des Marguerites, L=Eymet, S=Dordogne, C=FR, OID.1.3.6.1.4.1.311.60.2.1.3=FR, SERIALNUMBER=423 734 177, OID.2.5.4.15=Private Organization
+pin_in.ico
+pin_out.ico
+readme.txt
+vbaudio_cable_2003.cat
+vbaudio_cable_2003.sys
+vbaudio_cable_vista.cat
+vbaudio_cable_vista.sys
+vbaudio_cable_win7.cat
+vbaudio_cable_win7.sys
+vbaudio_cable_xp.cat
+vbaudio_cable_xp.sys
+vbaudio_cable64_2003.cat
+vbaudio_cable64_2003.sys
+vbaudio_cable64_vista.cat
+vbaudio_cable64_vista.sys
+vbaudio_cable64_win10.cat
+vbaudio_cable64_win10.sys
+vbaudio_cable64_win7.cat
+vbaudio_cable64_win7.sys
+vbaudio_cable64arm_win10.sys
+VBCABLE_ControlPanel.exe
+VBCABLE_Setup_x64.exe
+VBCABLE_Setup.exe
+vbMmeCable_2003.inf
+vbMmeCable_vista.inf
+vbMmeCable_win7.inf
+vbMmeCable_xp.inf
+vbMmeCable64_2003.inf
+vbMmeCable64_vista.inf
+vbMmeCable64_win10.inf
+vbMmeCable64_win7.inf
+trusted CN=Vincent Burel, OU=Individual Developer, O=No Organization Affiliation, L=Eymet, S=Dordogne, C=FR
+HiFiCableAsioBridgeSetup.exe
+BC44E8974191A5A2427D6C979E2DAB08DBB09925F3F435DFA2F0BA3E45B6EB90
+drv-VBCABLE_Driver_Pack46.zip\VBCABLE_Setup_x64.exe ended 0
+D:\a\Solo\Solo\drv-HiFiCableAsioBridgeSetup_v1007.zip\HiFiCableAsioBridgeSetup.exe ended 0
+
+Status Class         FriendlyName                              InstanceId
+------ -----         ------------                              ----------
+OK     AudioEndpoint CABLE Output (VB-Audio Virtual Cable)     SWD\MMDEVAPI\{0.0.1.00000000}.{89D0492D-510D-4AFB-A3CB-54941A610D9D}
+OK     AudioEndpoint Speakers (VB-Audio Virtual Cable)         SWD\MMDEVAPI\{0.0.0.00000000}.{320A8F7F-051B-4D3B-B7FB-5C68AC937FC7}
+OK     AudioEndpoint CABLE In 16 Ch (VB-Audio Virtual Cable)   SWD\MMDEVAPI\{0.0.0.00000000}.{E9BE9976-575F-4A2A-9433-B62A12F857F5}
+OK     AudioEndpoint Speakers (VB-Audio Hi-Fi Cable)           SWD\MMDEVAPI\{0.0.0.00000000}.{A2689D6C-5ED2-439E-A17E-C94E03D3E3D4}
+OK     AudioEndpoint Hi-Fi Cable Output (VB-Audio Hi-Fi Cable) SWD\MMDEVAPI\{0.0.1.00000000}.{D4201C5F-64FA-489C-B8CA-74B3A15D449B}
+OK     MEDIA         VB-Audio Virtual Cable                    ROOT\MEDIA\0000
+OK     MEDIA         VB-Audio Hi-Fi Cable                      ROOT\MEDIA\0001
+
+
+default speaker Hi-Fi Cable Input (VB-Audio Hi-Fi Cable) | mic Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)
+1s blocks 36 mic -100 leak -100 voice -100 out -100 play -100 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+2s blocks 100 mic -100 leak -100 voice -100 out -100 play -99 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+3s blocks 101 mic -42 leak -56 voice -85 out -81 play -29 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+4s blocks 100 mic -30 leak -45 voice -84 out -76 play -30 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+5s blocks 99 mic -31 leak -49 voice -83 out -75 play -36 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+6s blocks 101 mic -36 leak -49 voice -88 out -81 play -31 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+7s blocks 100 mic -31 leak -47 voice -88 out -81 play -29 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+8s blocks 99 mic -30 leak -48 voice -83 out -75 play -31 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+9s blocks 100 mic -33 leak -52 voice -83 out -75 play -36 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+10s blocks 101 mic -35 leak -50 voice -88 out -81 play -30 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+11s blocks 100 mic -30 leak -49 voice -86 out -77 play -30 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+12s blocks 99 mic -30 leak -51 voice -82 out -70 play -34 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+13s blocks 101 mic -36 leak -54 voice -84 out -70 play -33 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Unknown
+14s blocks 200 mic -60 leak -75 voice -88 out -73 play -66 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Quiet
+15s blocks 100 mic -100 leak -100 voice -100 out -100 play -100 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Quiet
+16s blocks 101 mic -100 leak -100 voice -100 out -100 play -100 | Status { microphone: On("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)"), speaker: On("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"), virtual_mic: Some(Ready("CABLE Output (VB-Audio Virtual Cable)")), sound_goes_to_solo: false, noise_unavailable: false, delay_ms: 44 } Quiet
+
