@@ -6,21 +6,23 @@ permissions:
   contents: write
   actions: read
 jobs:
-  look:
+  msvc:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025]
+        os: [windows-2022]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - shell: bash
+        env: { SOLO_REPO: Klobay/Solo }
+        run: rustup toolchain install stable --profile minimal && rustup default stable && scripts/package.sh windows && mkdir files && cp dist/*-setup.exe files/
       - shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           RUST_BACKTRACE: "1"
         run: |
           $out = "$PWD\out-${{ matrix.os }}"; mkdir $out | Out-Null
-          gh run download 52103680491 -n windows -D files
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           function Shot($name) {
             try {
@@ -48,3 +50,18 @@ jobs:
           Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue | Format-List TimeCreated, Message | Out-File -Append "$out\log.txt"
           git config user.name Claude; git config user.email noreply@anthropic.com
           git checkout -q -b "check-${{ matrix.os }}"; git add -f $out; git commit -q -m "Results"; git push -qf origin "check-${{ matrix.os }}"
+  crash:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          $out = "$PWD\out-crash"; mkdir $out | Out-Null
+          gh run download 52103680491 -n windows -D files
+          $setup = (Get-ChildItem files -Recurse -Filter *-setup.exe)[0].FullName
+          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
+          "cdb there: $(Test-Path $cdb)" | Out-File "$out\log.txt"
+          & $cdb -g -G -c ".ecxr; r; u @rip-20 L12; kb 20; lm; !address @rip; q" $setup --silent 2>&1 | Out-File -Append "$out\log.txt"
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git checkout -q -b check-crash; git add -f $out; git commit -q -m Results; git push -qf origin check-crash
