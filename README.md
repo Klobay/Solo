@@ -99,11 +99,8 @@ runs in Wine and crashes on Windows.
 ### Releases and updates
 
 The app looks for updates in the GitHub releases of the repository it was built
-from. Raise `version` in `Cargo.toml`, then push a tag with the same number:
-
-```sh
-git tag v0.2.0 && git push origin v0.2.0
-```
+from. To release, raise `version` in `Cargo.toml`, run `cargo check` so that
+`Cargo.lock` follows, and push to `main`.
 
 The workflow builds the packages and publishes them. For a build by hand, set
 `SOLO_REPO=owner/name`.

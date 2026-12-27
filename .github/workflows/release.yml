@@ -1,11 +1,10 @@
 name: Build
 
-# Every push is built and tested. A tag such as v0.2.0 also becomes a release,
-# which is where the app looks for updates.
+# Every push is built and tested. When main has a version that was not released
+# yet, it also becomes a release, which is where the app looks for updates.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
 
 env:
@@ -27,9 +26,6 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the tag matches the version
-        if: startsWith(github.ref, 'refs/tags/')
-        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
       - name: Install tools
         run: |
           rustup toolchain install stable --profile minimal
@@ -55,15 +51,23 @@ jobs:
             dist/*-linux-setup
 
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push'
     needs: package
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
-      - run: cd dist && sha256sum * > SHA256SUMS
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Solo ${GITHUB_REF_NAME#v}" --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Release a new version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "Version $version is out already."
+            exit
+          fi
+          (cd dist && sha256sum * > SHA256SUMS)
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "Solo $version" --generate-notes
