@@ -33,10 +33,10 @@ for package in sorted((packages[i] for i in used), key=lambda p: p["name"]):
     folder = pathlib.Path(package["manifest_path"]).parent
     for file in sorted(folder.iterdir()):
         if file.is_file() and file.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE")):
-            texts.setdefault(file.read_text(errors="replace").strip(), []).append(name)
-font = (root / "assets/fonts/OFL.txt").read_text().strip()
+            texts.setdefault(file.read_text(encoding="utf-8", errors="replace").strip(), []).append(name)
+font = (root / "assets/fonts/OFL.txt").read_text(encoding="utf-8").strip()
 texts[font] = ["Inter typeface"]
-texts[(root / "assets/icons/LICENSE").read_text().strip()] = ["Lucide icons"]
+texts[(root / "assets/icons/LICENSE").read_text(encoding="utf-8").strip()] = ["Lucide icons"]
 
 line = "=" * 78
 parts = [
@@ -47,5 +47,5 @@ parts = [
 ]
 parts += [f"{line}\n{', '.join(sorted(set(names)))}\n{line}\n\n{text}" for text, names in texts.items()]
 (root / "dist").mkdir(exist_ok=True)
-(root / "dist/THIRD-PARTY.txt").write_text("\n\n".join(parts) + "\n")
+(root / "dist/THIRD-PARTY.txt").write_text("\n\n".join(parts) + "\n", encoding="utf-8")
 print(f"{len(listing)} packages, {len(texts)} licence texts")

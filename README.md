@@ -82,8 +82,11 @@ cargo run --release -p solo
 ```
 
 `scripts/package.sh linux` and `scripts/package.sh windows` make the packages in
-`dist/`. Both need `zstd`. The Windows one also needs `mingw-w64` and the Rust
-target `x86_64-pc-windows-gnu`.
+`dist/`. They need Python and `zstd`. Run the Windows one in Git Bash on
+Windows, with Microsoft's C++ build tools.
+
+Do not hand out a Windows build made on Linux. MinGW's linker damages it: it
+runs in Wine and crashes on Windows.
 
 | Folder | What is in it |
 | --- | --- |

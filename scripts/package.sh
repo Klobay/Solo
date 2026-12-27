@@ -5,22 +5,27 @@ set -eu
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 mkdir -p dist
-python3 scripts/third-party.py
+python=$(command -v python3 || command -v python)
+"$python" scripts/third-party.py
 
 case "${1:-}" in
 windows)
-    target=x86_64-pc-windows-gnu
+    # Releases are built on Windows itself. Elsewhere this makes a build to try out.
+    case "$(uname)" in
+    MINGW* | MSYS*) target=x86_64-pc-windows-msvc ;;
+    *) target=x86_64-pc-windows-gnu ;;
+    esac
     out=target/$target/release
     cargo build --release --locked -p solo --target $target
     cargo build --release --locked -p solo-setup --target $target
-    python3 scripts/make-setup.py $out/solo-setup.exe "dist/Solo-$version-setup.exe" $out/solo.exe=solo.exe \
+    "$python" scripts/make-setup.py $out/solo-setup.exe "dist/Solo-$version-setup.exe" $out/solo.exe=solo.exe \
         LICENSE=LICENSE.txt dist/THIRD-PARTY.txt=THIRD-PARTY.txt
     ;;
 linux)
     # Apart, because together they would share the features of their dependencies.
     cargo build --release --locked -p solo
     cargo build --release --locked -p solo-setup
-    python3 scripts/make-setup.py target/release/solo-setup "dist/Solo-$version-linux-setup" \
+    "$python" scripts/make-setup.py target/release/solo-setup "dist/Solo-$version-linux-setup" \
         target/release/solo=solo LICENSE=LICENSE.txt dist/THIRD-PARTY.txt=THIRD-PARTY.txt assets/icon.svg=solo.svg
 
     tree=$(mktemp -d)
